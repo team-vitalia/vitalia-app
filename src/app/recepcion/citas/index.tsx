@@ -1,10 +1,11 @@
-import { useTheme, type Theme } from "../../../theme/theme";
+import { FontAwesome } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Platform,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,19 +13,18 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { router } from "expo-router";
-import { FontAwesome } from "@expo/vector-icons";
+import SelectorFecha from "../../../components/SelectorFecha";
+import SelectorHora from "../../../components/SelectorHora";
 import { useAuth } from "../../../context/AuthContext";
-import { useNotifications } from "../../../context/NotificationsContext";
 import { useGoogleCalendar } from "../../../context/CalendarContext";
+import { useNotifications } from "../../../context/NotificationsContext";
 import api from "../../../services/api";
 import {
   Cola,
   listarColas,
   registrarLlegada,
 } from "../../../services/colasService";
-import SelectorFecha from "../../../components/SelectorFecha";
-import SelectorHora from "../../../components/SelectorHora";
+import { useTheme, type Theme } from "../../../theme/theme";
 import { sombra } from "../../../utils/sombra";
 
 interface Cita {
@@ -581,9 +581,15 @@ export default function CitasScreen() {
       
       <View style={styles.calendarIntegrationCard}>
         <View style={styles.calendarIntegrationLeft}>
-          <FontAwesome name="calendar" size={16} color="#247F76" style={{ marginRight: 10 }} />
-          <View>
-            <Text style={styles.calendarIntegrationTitle}>Google Calendar</Text>
+          <View style={styles.calendarIconContainer}>
+            <FontAwesome name="calendar" size={17} color="#247F76" />
+          </View>
+
+          <View style={styles.calendarIntegrationInfo}>
+            <Text style={styles.calendarIntegrationTitle}>
+              Google Calendar
+            </Text>
+
             <Text style={styles.calendarIntegrationStatus}>
               {isCalendarConnected
                 ? "Cuenta conectada. Sincronización activa para citas médicas."
@@ -596,14 +602,34 @@ export default function CitasScreen() {
           {cargandoCalendar ? (
             <ActivityIndicator size="small" color="#247F76" />
           ) : isCalendarConnected ? (
-            <Pressable style={styles.unlinkSmallBtn} onPress={desconectarGoogle}>
-              <FontAwesome name="chain-broken" size={11} color="#FFFFFF" style={{ marginRight: 5 }} />
-              <Text style={styles.unlinkSmallBtnText}>Desvincular</Text>
+            <Pressable
+              style={styles.unlinkSmallBtn}
+              onPress={desconectarGoogle}
+            >
+              <FontAwesome
+                name="chain-broken"
+                size={11}
+                color="#FFFFFF"
+                style={{ marginRight: 6 }}
+              />
+              <Text style={styles.unlinkSmallBtnText}>
+                Desvincular
+              </Text>
             </Pressable>
           ) : (
-            <Pressable style={styles.linkSmallBtn} onPress={conectarGoogle}>
-              <FontAwesome name="google" size={12} color="#FFFFFF" style={{ marginRight: 5 }} />
-              <Text style={styles.linkSmallBtnText}>Vincular cuenta</Text>
+            <Pressable
+              style={styles.linkSmallBtn}
+              onPress={conectarGoogle}
+            >
+              <FontAwesome
+                name="google"
+                size={12}
+                color="#FFFFFF"
+                style={{ marginRight: 6 }}
+              />
+              <Text style={styles.linkSmallBtnText}>
+                Vincular cuenta
+              </Text>
             </Pressable>
           )}
         </View>
@@ -1005,15 +1031,34 @@ export default function CitasScreen() {
                     style={styles.arrivalButton}
                     onPress={() => abrirModalLlegada(cita)}
                   >
-                    <FontAwesome name="check" size={13} color="#FFFFFF" style={{ marginRight: 7 }} />
-                    <Text style={styles.arrivalButtonText}>Registrar llegada</Text>
+                    <FontAwesome
+                      name="check"
+                      size={13}
+                      color="#FFFFFF"
+                      style={{ marginRight: 7 }}
+                    />
+                    <Text style={styles.arrivalButtonText}>
+                      Registrar llegada
+                    </Text>
                   </Pressable>
-                  {cita.estado !== "no_asistio" && cita.estado !== "cancelada" && (
-                    <Pressable style={ex2.noAsistio} onPress={() => marcarNoAsistio(cita)}>
-                      <FontAwesome name="user-times" size={13} color="#B42318" style={{ marginRight: 7 }} />
-                      <Text style={ex2.noAsistioTexto}>Marcar no asistió</Text>
-                    </Pressable>
-                  )}
+
+                  {cita.estado !== "no_asistio" &&
+                    cita.estado !== "cancelada" && (
+                      <Pressable
+                        style={ex2.noAsistio}
+                        onPress={() => marcarNoAsistio(cita)}
+                      >
+                        <FontAwesome
+                          name="user-times"
+                          size={13}
+                          color="#B42318"
+                          style={{ marginRight: 7 }}
+                        />
+                        <Text style={ex2.noAsistioTexto}>
+                          Marcar no asistió
+                        </Text>
+                      </Pressable>
+                    )}
                 </View>
               )}
             </View>
@@ -1260,7 +1305,7 @@ const createStyles = (c: Theme) => {
     justifyContent: "space-between",
     marginBottom: 20,
     flexWrap: "wrap",
-    gap: 12,
+    gap: 14,
   },
 
   smallTitle: {
@@ -1275,7 +1320,16 @@ const createStyles = (c: Theme) => {
 
   subtitle: { fontSize: 13, color: c.muted, marginTop: 4 },
 
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    justifyContent: "flex-end",
+    flexWrap: "wrap",
+    flexGrow: 1,
+    flexBasis: 320,
+    minWidth: 0,
+    gap: 10,
+  },
 
   buttonInner: {
     flexDirection: "row",
@@ -1287,9 +1341,16 @@ const createStyles = (c: Theme) => {
   },
 
   remindersButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexGrow: 1,
+    flexBasis: 145,
+    minWidth: 0,
+    minHeight: 42,
     backgroundColor: c.card,
     paddingVertical: 11,
-    paddingHorizontal: 15,
+    paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: c.border,
@@ -1302,9 +1363,16 @@ const createStyles = (c: Theme) => {
   },
 
   waitingButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexGrow: 1,
+    flexBasis: 145,
+    minWidth: 0,
+    minHeight: 42,
     backgroundColor: isDark ? "rgba(8,191,164,0.18)" : "#E2F4F0",
     paddingVertical: 11,
-    paddingHorizontal: 15,
+    paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: "#247F76",
@@ -1317,9 +1385,16 @@ const createStyles = (c: Theme) => {
   },
 
   newAppointmentButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexGrow: 1,
+    flexBasis: 145,
+    minWidth: 0,
+    minHeight: 42,
     backgroundColor: c.primary,
     paddingVertical: 11,
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
     borderRadius: 12,
   },
 
@@ -1623,22 +1698,35 @@ const createStyles = (c: Theme) => {
   },
 
   actionsFooterRow: {
-    marginTop: 10,
+    marginTop: 14,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "stretch",
+    gap: 10,
   },
 
   arrivalButton: {
     flexDirection: "row",
-    backgroundColor: c.primary,
-    borderRadius: 12,
-    paddingVertical: 10,
     alignItems: "center",
     justifyContent: "center",
+    flexGrow: 1,
+    flexBasis: 150,
+    minWidth: 0,
+    minHeight: 44,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    backgroundColor: c.primary,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: c.primary,
   },
 
   arrivalButtonText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "800",
+    textAlign: "center",
+    flexShrink: 1,
   },
 
   registeredBanner: {
@@ -1889,7 +1977,7 @@ const createStyles = (c: Theme) => {
   calendarIntegrationCard: {
     backgroundColor: c.card,
     borderRadius: 14,
-    padding: 14,
+    padding: 16,
     borderWidth: 1,
     borderColor: "#D8EAE4",
     marginBottom: 16,
@@ -1897,14 +1985,32 @@ const createStyles = (c: Theme) => {
     alignItems: "center",
     justifyContent: "space-between",
     flexWrap: "wrap",
-    gap: 12,
+    gap: 14,
   },
 
   calendarIntegrationLeft: {
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
-    minWidth: 240,
+    minWidth: 0,
+    gap: 12,
+  },
+
+  calendarIconContainer: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: isDark
+      ? "rgba(8,191,164,0.18)"
+      : "#E2F4F0",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+
+  calendarIntegrationInfo: {
+    flex: 1,
+    minWidth: 0,
   },
 
   calendarIntegrationTitle: {
@@ -1915,21 +2021,26 @@ const createStyles = (c: Theme) => {
 
   calendarIntegrationStatus: {
     fontSize: 11,
-    color: "#6A827D",
-    marginTop: 2,
+    color: c.muted,
+    marginTop: 4,
+    lineHeight: 16,
+    flexShrink: 1,
   },
 
   calendarIntegrationRight: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "flex-end",
+    flexShrink: 0,
   },
 
   linkSmallBtn: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     backgroundColor: c.primary,
-    paddingVertical: 7,
-    paddingHorizontal: 13,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
     borderRadius: 9,
   },
 
@@ -1942,9 +2053,10 @@ const createStyles = (c: Theme) => {
   unlinkSmallBtn: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     backgroundColor: "#D65A5A",
-    paddingVertical: 7,
-    paddingHorizontal: 13,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
     borderRadius: 9,
   },
 
@@ -2018,8 +2130,29 @@ const createStyles = (c: Theme) => {
   },
 });
 const ex2 = StyleSheet.create({
-  noAsistio: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: "#B42318", backgroundColor: "#FEE4E2", marginLeft: 10 },
-  noAsistioTexto: { fontSize: 12, fontWeight: "800", color: "#B42318" },
+  noAsistio: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexGrow: 1,
+    flexBasis: 150,
+    minWidth: 0,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: "#E5A09A",
+    backgroundColor: "#FFF1F0",
+  },
+
+  noAsistioTexto: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#B42318",
+    textAlign: "center",
+    flexShrink: 1,
+  },
 });
   return { styles, ex2 };
 };

@@ -1,21 +1,21 @@
-import { useTheme, type Theme } from "../theme/theme";
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  StyleSheet,
-  Text,
-  View,
-  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
   FlatList,
   SafeAreaView,
   StatusBar,
-  ActivityIndicator,
-  Alert,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { useNotifications } from "../context/NotificationsContext";
 import { useAuth } from "../context/AuthContext";
+import { useNotifications } from "../context/NotificationsContext";
 import api from "../services/api";
+import { useTheme, type Theme } from "../theme/theme";
 
 interface NotificacionBD {
   id_PK: number;
@@ -292,6 +292,70 @@ export default function NotificationsScreen() {
     };
   };
 
+  const traducirTexto = (texto: string | null): string => {
+    if (!texto) return "";
+
+    const traducciones: Record<string, string> = {
+      "appointment created": "Cita creada",
+      "appointment updated": "Cita actualizada",
+      "appointment cancelled": "Cita cancelada",
+      "appointment canceled": "Cita cancelada",
+      "appointment deleted": "Cita eliminada",
+      "appointment confirmed": "Cita confirmada",
+      "appointment reminder": "Recordatorio de cita",
+      "appointment rescheduled": "Cita reprogramada",
+      "new appointment": "Nueva cita",
+      "new appointment created": "Se ha creado una nueva cita",
+      "patient created": "Paciente registrado",
+      "patient updated": "Paciente actualizado",
+      "doctor created": "Doctor registrado",
+      "doctor updated": "Doctor actualizado",
+      "contract created": "Contrato creado",
+      "contract updated": "Contrato actualizado",
+      "payment received": "Pago recibido",
+      "payment completed": "Pago completado",
+      "payment pending": "Pago pendiente",
+      "prescription created": "Receta creada",
+      "prescription updated": "Receta actualizada",
+      "welcome": "Bienvenido",
+      "system notification": "Notificación del sistema",
+      "new notification": "Nueva notificación",
+      "appointment": "Cita",
+      "created": "Creado",
+      "updated": "Actualizado",
+      "cancelled": "Cancelado",
+      "canceled": "Cancelado",
+      "deleted": "Eliminado",
+      "confirmed": "Confirmado",
+      "completed": "Completado",
+      "reminder": "Recordatorio",
+      "urgent": "Urgente",
+      "information": "Información",
+      "success": "Correcto",
+      "error": "Error",
+      "warning": "Advertencia",
+    };
+
+    const clave = texto.trim().toLowerCase();
+
+    if (traducciones[clave]) {
+      return traducciones[clave];
+    }
+
+    let resultado = texto;
+
+    Object.entries(traducciones)
+      .sort(([a], [b]) => b.length - a.length)
+      .forEach(([ingles, espanol]) => {
+        resultado = resultado.replace(
+          new RegExp(`\\b${ingles.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"),
+          espanol
+        );
+      });
+
+    return resultado;
+  };
+
   const getBadgeInfo = (tipo: string | null) => {
     const t = (tipo || "general").toLowerCase().trim();
     if (t.includes("urgent") || t.includes("alerta") || t.includes("critico")) {
@@ -322,7 +386,9 @@ export default function NotificationsScreen() {
       };
     }
     return {
-      label: (tipo || "AVISO").replace("_", " ").toUpperCase(),
+      label: traducirTexto(
+        (tipo || "AVISO").replace(/_/g, " ")
+      ).toUpperCase(),
       icon: "notifications" as const,
       bg: isDark ? "rgba(8, 191, 164, 0.15)" : "#F0FDF4",
       fg: isDark ? "#08BFA4" : "#15803D",
@@ -334,7 +400,8 @@ export default function NotificationsScreen() {
     const isSelected = seleccionados.includes(item.id_PK);
     const isNoLeido = item.estado === "no_leido";
     const badge = getBadgeInfo(item.tipo);
-    const { titulo, cuerpo } = parsearMensaje(item.mensaje);
+    const mensajeTraducido = traducirTexto(item.mensaje);
+    const { titulo, cuerpo } = parsearMensaje(mensajeTraducido);
     const tieneEnlace = !!item.enlace && item.enlace !== "/notificaciones";
 
     return (
@@ -744,29 +811,38 @@ const createStyles = (c: Theme) => {
       paddingTop: 16,
       paddingBottom: 14,
     },
+
     titleRow: {
       flexDirection: "row",
       alignItems: "center",
+      width: "100%",
+      minWidth: 0,
     },
+
     headerIconWrap: {
       width: 44,
       height: 44,
+      flexShrink: 0,
       borderRadius: 14,
       backgroundColor: c.tileBg,
       alignItems: "center",
       justifyContent: "center",
       marginRight: 12,
     },
+
     appTitle: {
       fontSize: 22,
       fontWeight: "900",
       color: c.text,
       letterSpacing: 0.3,
+      flexShrink: 1,
     },
+
     subtitle: {
       fontSize: 13,
       color: c.muted,
       marginTop: 2,
+      flexShrink: 1,
     },
     statusBarCard: {
       marginHorizontal: 20,
@@ -783,11 +859,15 @@ const createStyles = (c: Theme) => {
       flexWrap: "wrap",
       gap: 10,
     },
+
     channelStatusRow: {
       flexDirection: "row",
       alignItems: "center",
+      flexWrap: "wrap",
+      flexShrink: 1,
       gap: 6,
     },
+
     statusDot: {
       width: 8,
       height: 8,
@@ -810,20 +890,27 @@ const createStyles = (c: Theme) => {
     unreadCounterRow: {
       flexDirection: "row",
       alignItems: "center",
+      flexShrink: 1,
+      flexWrap: "wrap",
       backgroundColor: c.tileBg,
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: 10,
     },
+
     unreadCounterText: {
       fontSize: 12,
       fontWeight: "800",
       color: c.primary,
+      flexShrink: 1,
     },
+
     pushBadge: {
       flexDirection: "row",
       alignItems: "center",
-      paddingVertical: 4,
+      justifyContent: "center",
+      flexShrink: 0,
+      paddingVertical: 6,
       paddingHorizontal: 10,
       borderRadius: 10,
       borderWidth: 1,
@@ -851,13 +938,16 @@ const createStyles = (c: Theme) => {
     },
     filterChipsRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       gap: 8,
       marginBottom: 12,
-      flexWrap: "wrap",
     },
+
     filterChip: {
-      paddingVertical: 7,
-      paddingHorizontal: 14,
+      flexGrow: 0,
+      flexShrink: 1,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
       borderRadius: 20,
       backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "#F1F5F9",
       borderWidth: 1,
@@ -868,9 +958,11 @@ const createStyles = (c: Theme) => {
       borderColor: c.primary,
     },
     filterChipText: {
-      fontSize: 12.5,
+      fontSize: 12,
       fontWeight: "700",
       color: c.muted,
+      flexShrink: 1,
+      textAlign: "center",
     },
     filterChipTextActive: {
       color: "#FFFFFF",
@@ -884,38 +976,47 @@ const createStyles = (c: Theme) => {
       borderTopWidth: 1,
       borderTopColor: c.border,
       flexWrap: "wrap",
-      gap: 8,
+      gap: 10,
     },
     selectToggleBtn: {
       flexDirection: "row",
       alignItems: "center",
+      flexShrink: 1,
       paddingVertical: 5,
     },
     selectToggleText: {
-      fontSize: 12.5,
+      fontSize: 12,
       fontWeight: "700",
       color: c.text,
       marginLeft: 8,
+      flexShrink: 1,
     },
+
     selectedActionsGroup: {
       flexDirection: "row",
+      flexWrap: "wrap",
       gap: 8,
       alignItems: "center",
+      flexShrink: 1,
     },
     bulkActionBtn: {
       flexDirection: "row",
       alignItems: "center",
-      paddingVertical: 6,
-      paddingHorizontal: 12,
+      justifyContent: "center",
+      flexShrink: 1,
+      paddingVertical: 8,
+      paddingHorizontal: 10,
       borderRadius: 10,
       backgroundColor: c.tileBg,
       borderWidth: 1,
       borderColor: c.border,
     },
+
     bulkActionText: {
       fontSize: 12,
       fontWeight: "800",
       color: c.primary,
+      flexShrink: 1,
     },
     deleteBulkBtn: {
       backgroundColor: c.errorBg,
