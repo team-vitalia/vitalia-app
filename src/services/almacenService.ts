@@ -512,11 +512,46 @@ export interface Prediccion {
   items: ItemPrediccion[];
 }
 
+/** Un médico que receta un medicamento y qué % de ese medicamento receta él. */
+export interface PrescriptorMedicamento {
+  doctor: string;
+  especialidad: string | null;
+  recetas: number;
+  unidades: number;
+  pct_del_medicamento: number;
+}
+
+/** Un medicamento: cuánto pesa en las recetas y quiénes lo recetan más. */
+export interface PrescripcionMedicamento {
+  medicamento_id: number;
+  nombre: string;
+  presentacion: string | null;
+  prescripciones: number;
+  unidades_recetadas: number;
+  /** % de todas las prescripciones del periodo que corresponden a este medicamento. */
+  participacion_pct: number;
+  total_doctores: number;
+  /** % del medicamento que recaen en sus 3 principales médicos. */
+  concentracion_top3_pct: number;
+  prescriptores: PrescriptorMedicamento[];
+  /** Redacción de la IA (o de reglas si la IA no estuvo disponible). */
+  analisis: string;
+}
+
+export interface PerfilPrescripcion {
+  periodo_dias: number;
+  total_recetas: number;
+  total_prescripciones: number;
+  medicamentos: PrescripcionMedicamento[];
+}
+
 export interface AnalisisIA {
   resumen: string;
   alertas: { articulo: string; nivel: string; detalle: string }[];
   recomendaciones: string[];
   observaciones: string;
+  /** null si no hay recetas en el periodo o el análisis es solo de insumos/equipo. */
+  prescripcion?: PerfilPrescripcion | null;
   origen: "ia" | "reglas";
   modelo: string | null;
   aviso: string | null;
@@ -536,6 +571,10 @@ export const getPrediccion = async (
       params: { horizonte_dias: horizonteDias, tipo },
     })
   ).data;
+
+/** Qué médicos recetan cada medicamento (sin IA; el texto es por reglas). */
+export const getPrescripciones = async (dias = 90): Promise<PerfilPrescripcion> =>
+  (await api.get("/api/almacen/analitica/prescripciones", { params: { dias } })).data;
 
 export const getAnalisisIA = async (
   horizonteDias = 30,

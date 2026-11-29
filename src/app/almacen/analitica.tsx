@@ -35,12 +35,15 @@ import {
 import {
   AnalisisIA,
   PanelAnalitico,
+  PerfilPrescripcion,
+  PrescripcionMedicamento,
   Prediccion,
   RiesgoStock,
   TipoArticulo,
   getAnalisisIA,
   getPanelAnalitico,
   getPrediccion,
+  getPrescripciones,
 } from "../../services/almacenService";
 import { mensajeError } from "../../services/c2Service";
 
@@ -95,6 +98,8 @@ export default function AnaliticaAlmacen() {
   const [tipo, setTipo] = useState<"todos" | TipoArticulo>("todos");
   const [panel, setPanel] = useState<PanelAnalitico | null>(null);
   const [pred, setPred] = useState<Prediccion | null>(null);
+  const [prescripcion, setPrescripcion] = useState<PerfilPrescripcion | null>(null);
+  const [errorPrescripcion, setErrorPrescripcion] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [analisis, setAnalisis] = useState<AnalisisIA | null>(null);
@@ -107,12 +112,16 @@ export default function AnaliticaAlmacen() {
     setCargando(true);
     setAnalisis(null);
     try {
-      const [p, pr] = await Promise.all([
+      const [p, pr, presc] = await Promise.all([
         getPanelAnalitico(6),
         getPrediccion(Number(horizonte), tipoApi),
+        // Si falla, no bloquea el resto de la pantalla: se avisa en su propia sección.
+        getPrescripciones().catch(() => null),
       ]);
       setPanel(p);
       setPred(pr);
+      setPrescripcion(presc);
+      setErrorPrescripcion(presc === null);
       setError("");
     } catch (e) {
       setError(mensajeError(e, "No se pudo cargar la analítica."));
@@ -280,6 +289,8 @@ export default function AnaliticaAlmacen() {
                     onRegenerar={analizar}
                     onIrCaducidades={() => router.push("/almacen/caducidades" as any)}
                     onIrInventario={() => router.push("/admin/inventario" as any)}
+                    prescripcionRespaldo={prescripcion}
+                    errorPrescripcion={errorPrescripcion}
                   />
                 )}
               </>
@@ -289,6 +300,7 @@ export default function AnaliticaAlmacen() {
                 TAB: CONSUMO
             ============================================================ */}
             {tab === "consumo" && panel && (
+              <View style={{ gap: 16 }}>
               <View style={[contenido2Col ? s.grid2 : undefined, { gap: 12 }]}>
                 <View style={contenido2Col ? { flex: 3 } : undefined}>
                   <Tarjeta style={{ gap: 10 }}>
@@ -330,6 +342,12 @@ export default function AnaliticaAlmacen() {
                     )}
                   </Tarjeta>
                 </View>
+              </View>
+              <PrescripcionPanel
+                perfil={prescripcion}
+                dosColumnas={contenido2Col}
+                error={errorPrescripcion}
+              />
               </View>
             )}
 
@@ -572,6 +590,8 @@ function AnalisisPanel({
   onRegenerar,
   onIrCaducidades,
   onIrInventario,
+  prescripcionRespaldo,
+  errorPrescripcion,
 }: {
   analisis: AnalisisIA;
   analizando: boolean;
@@ -579,6 +599,8 @@ function AnalisisPanel({
   onRegenerar: () => void;
   onIrCaducidades: () => void;
   onIrInventario: () => void;
+  prescripcionRespaldo: PerfilPrescripcion | null;
+  errorPrescripcion: boolean;
 }) {
   const esIA = analisis.origen === "ia";
   const accent = esIA ? C.primario : C.muted;
@@ -710,7 +732,159 @@ function AnalisisPanel({
           )}
         </View>
       </View>
+
+      <PrescripcionPanel
+        perfil={analisis.prescripcion ?? prescripcionRespaldo}
+        dosColumnas={dosColumnas}
+        error={errorPrescripcion && !analisis.prescripcion}
+      />
     </>
+  );
+}
+
+/* ============================================================
+   Quién receta más cada medicamento
+   Las cifras vienen del cálculo del servidor; la IA solo redacta el texto.
+============================================================ */
+
+const pctTexto = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
+
+function PrescripcionPanel({
+  perfil,
+  dosColumnas,
+  error = false,
+}: {
+  perfil: PerfilPrescripcion | null;
+  dosColumnas: boolean;
+  error?: boolean;
+}) {
+  if (!perfil || perfil.medicamentos.length === 0) {
+    return (
+      <View style={{ gap: 10 }}>
+        <Text style={s.seccion}>Quién receta más cada medicamento</Text>
+        <Tarjeta>
+          {error || !perfil ? (
+            <Aviso tipo="error" texto="No se pudo cargar quién receta cada medicamento. Verifica que el servidor esté actualizado e inténtalo de nuevo." />
+          ) : (
+            <Vacio
+              texto={`No hay recetas de medicamentos en los últimos ${perfil.periodo_dias} días, por eso no hay médicos que mostrar.`}
+            />
+          )}
+        </Tarjeta>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ gap: 10 }}>
+      <View>
+        <Text style={s.seccion}>Quién receta más cada medicamento</Text>
+        <Text style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>
+          Últimos {perfil.periodo_dias} días · {perfil.total_recetas} recetas ·{" "}
+          {perfil.total_prescripciones} prescripciones de medicamentos
+        </Text>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        {perfil.medicamentos.map((m, i) => (
+          <View
+            key={m.medicamento_id}
+            style={{ flexBasis: dosColumnas ? "48%" : "100%", flexGrow: 1, minWidth: 280 }}
+          >
+            <PrescripcionCard med={m} esElMasRecetado={i === 0} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function BarraPct({ pct, color }: { pct: number; color: string }) {
+  return (
+    <View style={{ height: 6, borderRadius: 3, backgroundColor: C.borde, overflow: "hidden" }}>
+      <View
+        style={{
+          width: `${Math.min(100, Math.max(2, pct))}%`,
+          height: "100%",
+          borderRadius: 3,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function PrescripcionCard({
+  med,
+  esElMasRecetado,
+}: {
+  med: PrescripcionMedicamento;
+  esElMasRecetado: boolean;
+}) {
+  const concentrado = med.total_doctores > 3 && med.concentracion_top3_pct >= 80;
+  const dependeDeUno = (med.prescriptores[0]?.pct_del_medicamento ?? 0) > 50;
+
+  return (
+    <Tarjeta style={{ gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <View style={{ flex: 1, minWidth: 140 }}>
+          <Text style={{ fontSize: 15, fontWeight: "900", color: C.titulo }} numberOfLines={2}>
+            {med.nombre}
+          </Text>
+          {!!med.presentacion && (
+            <Text style={{ fontSize: 11.5, color: C.muted, marginTop: 1 }}>{med.presentacion}</Text>
+          )}
+        </View>
+        {esElMasRecetado && <Etiqueta texto="Más recetado" tono="ok" />}
+        <View style={{ alignItems: "flex-end" }}>
+          <Text style={{ fontSize: 22, fontWeight: "900", color: C.primario }}>
+            {pctTexto(med.participacion_pct)}
+          </Text>
+          <Text style={{ fontSize: 10.5, color: C.muted }}>de las prescripciones</Text>
+        </View>
+      </View>
+
+      {!!med.analisis && (
+        <Text style={{ fontSize: 13, color: C.texto, lineHeight: 19 }}>{med.analisis}</Text>
+      )}
+
+      <View style={{ gap: 10 }}>
+        <Text style={{ fontSize: 11, fontWeight: "900", color: C.texto2, letterSpacing: 0.6 }}>
+          MÉDICOS QUE MÁS LO RECETAN
+        </Text>
+        {med.prescriptores.map((p, i) => (
+          <View key={`${p.doctor}-${i}`} style={{ gap: 4 }}>
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+              <Text style={{ flex: 1, fontSize: 13, fontWeight: "700", color: C.titulo }} numberOfLines={1}>
+                {i + 1}. {p.doctor}
+                {!!p.especialidad && (
+                  <Text style={{ fontWeight: "500", color: C.muted }}> · {p.especialidad}</Text>
+                )}
+              </Text>
+              <Text style={{ fontSize: 13, fontWeight: "900", color: C.titulo }}>
+                {pctTexto(p.pct_del_medicamento)}
+              </Text>
+            </View>
+            <BarraPct pct={p.pct_del_medicamento} color={i === 0 ? C.primario : C.info} />
+            <Text style={{ fontSize: 11, color: C.muted }}>
+              {p.recetas} {p.recetas === 1 ? "receta" : "recetas"} · {p.unidades}{" "}
+              {p.unidades === 1 ? "unidad" : "unidades"}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <Text style={{ fontSize: 11.5, color: C.muted, flex: 1 }}>
+          {med.total_doctores === 1
+            ? "Lo receta 1 médico"
+            : `Lo recetan ${med.total_doctores} médicos`}
+          {med.total_doctores > 3 ? ` · los 3 principales suman ${pctTexto(med.concentracion_top3_pct)}` : ""}
+        </Text>
+        {(concentrado || dependeDeUno) && (
+          <Etiqueta texto={dependeDeUno ? "Depende de 1 médico" : "Muy concentrado"} tono="warn" />
+        )}
+      </View>
+    </Tarjeta>
   );
 }
 
