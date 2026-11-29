@@ -15,6 +15,12 @@ import {
 import { useAppAlert } from "../../context/AppAlertContext";
 import { useAuth } from "../../context/AuthContext";
 import { usePlanFeatures } from "../../hooks/usePlanFeatures";
+import {
+  Boton,
+  Campo,
+  ModalBase,
+  Opciones,
+} from "../../components/c2/ui";
 import api from "../../services/api";
 import { useTheme, type Theme } from "../../theme/theme";
 
@@ -583,90 +589,43 @@ export default function DetalleCitaScreen() {
           {/* 👇 SE QUITARON LOS MODALES DE IA (AsistenteIAModal y MejoraPlanModal) 👇 */}
 
           {/* MODAL PARA AGREGAR ALERGIA (CU-30) */}
-          <Modal visible={modalAlergiaVisible} transparent animationType="fade">
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalContent}>
-                <Text style={styles.modalTitle}>Agregar Alergia</Text>
-
-                <Text style={styles.infoLabel}>Nombre de la alergia:</Text>
-                <TextInput
-                  style={[
-                    styles.searchInput,
-                    {
-                      backgroundColor:
-                        c.mode === "dark" ? "#1E2631" : "#FBFEFD",
-                      color: c.text,
-                      marginBottom: 15,
-                      padding: 10,
-                      borderWidth: 1,
-                      borderColor: c.border,
-                      borderRadius: 10,
-                    },
-                  ]}
-                  value={nuevaAlergia}
-                  onChangeText={setNuevaAlergia}
-                  placeholder="Ej. Penicilina"
-                />
-
-                <Text style={styles.infoLabel}>Severidad:</Text>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    gap: 10,
-                    marginTop: 5,
-                    marginBottom: 20,
-                  }}
-                >
-                  {["leve", "moderada", "grave"].map((sev) => (
-                    <Pressable
-                      key={sev}
-                      style={{
-                        padding: 8,
-                        borderRadius: 8,
-                        backgroundColor:
-                          severidadAlergia === sev ? "#247F76" : "#E8F0EE",
-                      }}
-                      onPress={() => setSeveridadAlergia(sev)}
-                    >
-                      <Text
-                        style={{
-                          color: severidadAlergia === sev ? "#FFF" : "#31534D",
-                          textTransform: "capitalize",
-                        }}
-                      >
-                        {sev}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-
-                <View style={{ flexDirection: "row", gap: 10 }}>
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      { backgroundColor: "#E8F0EE" },
-                    ]}
-                    onPress={() => setModalAlergiaVisible(false)}
-                  >
-                    <Text
-                      style={[styles.actionButtonText, { color: "#31534D" }]}
-                    >
-                      Cancelar
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    style={[
-                      styles.actionButton,
-                      { backgroundColor: "#D65A5A" },
-                    ]}
-                    onPress={guardarAlergia}
-                  >
-                    <Text style={styles.actionButtonText}>Guardar</Text>
-                  </Pressable>
-                </View>
-              </View>
+          <ModalBase
+            visible={modalAlergiaVisible}
+            titulo="Agregar alergia"
+            onClose={() => setModalAlergiaVisible(false)}
+            anchoMaximo={440}
+          >
+            <Campo
+              etiqueta="Nombre de la alergia"
+              value={nuevaAlergia}
+              onChangeText={setNuevaAlergia}
+              placeholder="Ej. Penicilina"
+            />
+            <Opciones
+              valor={severidadAlergia}
+              onChange={setSeveridadAlergia}
+              opciones={[
+                { valor: "leve", etiqueta: "Leve" },
+                { valor: "moderada", etiqueta: "Moderada" },
+                { valor: "grave", etiqueta: "Grave" },
+              ]}
+            />
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                justifyContent: "flex-end",
+                gap: 10,
+              }}
+            >
+              <Boton
+                texto="Cancelar"
+                variante="secundario"
+                onPress={() => setModalAlergiaVisible(false)}
+              />
+              <Boton texto="Guardar" onPress={guardarAlergia} />
             </View>
-          </Modal>
+          </ModalBase>
         </>
       ) : null}
     </ScrollView>

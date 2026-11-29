@@ -316,33 +316,22 @@ export default function MisPacientesScreen() {
                 </View>
               )}
 
-              <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-                <Pressable
-                  style={[styles.btnVerExpediente, { flex: 1, backgroundColor: "#E7F5F2", borderWidth: 1, borderColor: "#247F76" }]}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/doctor/consultas",
-                      params: { pacienteId: String(paciente.id_PK) },
-                    })
-                  }
-                >
-                  <Ionicons name="calendar-outline" size={14} color="#247F76" style={{ marginRight: 6 }} />
-                  <Text style={[styles.btnVerExpedienteTexto, { color: "#247F76" }]}>Agendar consulta</Text>
-                </Pressable>
-
-                <Pressable
-                  style={[styles.btnVerExpediente, { flex: 1 }]}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/doctor/expediente",
-                      params: { pacienteId: String(paciente.id_PK) },
-                    })
-                  }
-                >
-                  <Ionicons name="folder-open-outline" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
-                  <Text style={styles.btnVerExpedienteTexto}>Ver expediente</Text>
-                </Pressable>
-              </View>
+              <Pressable
+                style={styles.btnVerExpediente}
+                onPress={() =>
+                  router.push({
+                    pathname: "/doctor/expediente",
+                    params: { pacienteId: String(paciente.id_PK) },
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Ver expediente"
+              >
+                <Ionicons name="folder-open-outline" size={14} color="#FFFFFF" />
+                <Text style={styles.btnVerExpedienteTexto} numberOfLines={1}>
+                  Expediente
+                </Text>
+              </Pressable>
             </View>
           ))
         )}
@@ -692,19 +681,23 @@ const createStyles = (c: Theme) => {
       flexWrap: "wrap",
     },
     btnVerExpediente: {
-      marginTop: 10,
       flexDirection: "row",
       alignItems: "center",
       alignSelf: "flex-start",
+      flexGrow: 0,
+      flexShrink: 0,
       backgroundColor: "#247F76",
+      gap: 6,
+      minHeight: 40,
+      marginTop: 8,
       paddingVertical: 7,
-      paddingHorizontal: 12,
-      borderRadius: 8,
+      paddingHorizontal: 10,
+      borderRadius: 9,
     },
     btnVerExpedienteTexto: {
       color: "#FFFFFF",
       fontWeight: "800",
-      fontSize: 12,
+      fontSize: 11,
     },
 
     modalOverlay: {

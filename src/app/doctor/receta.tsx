@@ -52,6 +52,7 @@ export default function RecetaScreen() {
     sugerenciaFrecuencia,
     sugerenciaDuracion,
   } = useLocalSearchParams();
+  const idCita = Array.isArray(citaId) ? citaId[0] : citaId;
   const [modalIAVisible, setModalIAVisible] = useState(false);
   const { canUseAI } = usePlanFeatures();
   const tieneAccesoIA = canUseAI();
@@ -223,7 +224,21 @@ export default function RecetaScreen() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable style={styles.backButton} onPress={() => router.back()}>
+        <Pressable
+          style={styles.backButton}
+          onPress={() => {
+            if (typeof idCita === "string" && idCita) {
+              router.replace({
+                pathname: "/doctor/detalle-cita",
+                params: { id: idCita },
+              });
+            } else if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/doctor/consultas");
+            }
+          }}
+        >
           <FontAwesome
             name="arrow-left"
             size={13}

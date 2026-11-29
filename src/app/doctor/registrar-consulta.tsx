@@ -1,25 +1,91 @@
 import { FontAwesome } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+  type KeyboardTypeOptions,
+} from "react-native";
 
 import { AsistenteIAModal } from "../../components/AsistenteIAModal";
 import {
   Aviso,
   Boton,
-  Campo,
   fechaValida,
   PantallaC2,
   Tarjeta,
+  useC2Colors,
 } from "../../components/c2/ui";
+import SelectorFecha from "../../components/SelectorFecha";
 import api from "../../services/api"; // Asegúrate de tener esto para cargar alergias
 import { mensajeError } from "../../services/c2Service";
 import { registrarConsulta } from "../../services/clinicoService";
-import { useTheme } from "../../theme/theme";
+import {
+  formatearPresion,
+  normalizarNumeroDecimal,
+  soloDigitos,
+} from "../../utils/consultaForm";
+
+type CampoConsultaProps = {
+  etiqueta: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder?: string;
+  keyboardType?: KeyboardTypeOptions;
+  multiline?: boolean;
+  ayuda?: string;
+  media?: boolean;
+};
+
+function CampoConsulta({
+  etiqueta,
+  value,
+  onChangeText,
+  placeholder,
+  keyboardType,
+  multiline = false,
+  ayuda,
+  media = false,
+}: CampoConsultaProps) {
+  const { c } = useC2Colors();
+
+  return (
+    <View style={[s.campo, media && s.campoMedio]}>
+      <Text style={[s.campoEtiqueta, { color: c.muted }]}>{etiqueta}</Text>
+      <TextInput
+        accessibilityLabel={etiqueta}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={c.muted}
+        keyboardType={keyboardType}
+        multiline={multiline}
+        textAlignVertical={multiline ? "top" : "center"}
+        style={[
+          s.input,
+          {
+            backgroundColor: c.card,
+            borderColor: c.border,
+            color: c.text,
+          },
+          multiline && s.inputMultiline,
+        ]}
+        autoCapitalize="none"
+      />
+      {!!ayuda && <Text style={[s.campoAyuda, { color: c.muted }]}>{ayuda}</Text>}
+    </View>
+  );
+}
 
 export default function RegistrarConsulta() {
   const router = useRouter();
-  const c = useTheme();
+  const { width } = useWindowDimensions();
+  const { c, isDark } = useC2Colors();
+  const signosEnColumnas = width >= 720;
   const { citaId, pacienteId } = useLocalSearchParams<{
     citaId: string;
     pacienteId?: string;
@@ -34,7 +100,7 @@ export default function RegistrarConsulta() {
   const [peso, setPeso] = useState("");
   const [talla, setTalla] = useState("");
   const [notas, setNotas] = useState("");
-  const [proxima, setProxima] = useState("");
+  const [proximaFecha, setProximaFecha] = useState("");
   const [error, setError] = useState("");
   const [guardada, setGuardada] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -67,8 +133,8 @@ export default function RegistrarConsulta() {
         "Captura al menos el diagnóstico, el tratamiento o las notas.",
       );
     }
-    if (proxima.trim() && !fechaValida(proxima.trim())) {
-      return setError("La próxima cita debe tener formato AAAA-MM-DD.");
+    if (proximaFecha.trim() && !fechaValida(proximaFecha.trim())) {
+      return setError("Selecciona una fecha válida para la próxima cita.");
     }
 
     const signos: Record<string, string | number> = {};
@@ -87,7 +153,7 @@ export default function RegistrarConsulta() {
         notas: notas.trim(),
         codigoCie10: cie10.trim().toUpperCase(),
         signosVitales: signos,
-        fechaProximaCita: proxima.trim(),
+        fechaProximaCita: proximaFecha.trim(),
       });
       setGuardada(true);
     } catch (e) {
@@ -140,19 +206,12 @@ export default function RegistrarConsulta() {
           />
         </Tarjeta>
       ) : (
-        <Tarjeta>
-          {/* 👇 BOTÓN DEL ASISTENTE IA 👇 */}
+        <Tarjeta style={s.formulario}>
           <Pressable
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "#0F766E",
-              paddingVertical: 12,
-              borderRadius: 12,
-              marginBottom: 15,
-            }}
+            style={[s.asistenteBoton, { backgroundColor: c.primary }]}
             onPress={() => setModalIAVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Sugerir diagnóstico con asistente de inteligencia artificial"
           >
             <FontAwesome
               name="magic"
@@ -160,89 +219,104 @@ export default function RegistrarConsulta() {
               color="#FFF"
               style={{ marginRight: 8 }}
             />
-            <Text style={{ color: "#FFF", fontSize: 14, fontWeight: "800" }}>
+            <Text
+              style={[
+                s.asistenteBotonTexto,
+                { color: isDark ? "#121212" : "#FFF" },
+              ]}
+            >
               Sugerir Diagnóstico con Asistente IA
             </Text>
           </Pressable>
 
-          <Campo
-            etiqueta="Diagnóstico"
-            value={diagnostico}
-            onChangeText={setDiagnostico}
-            multiline
-          />
-          <Campo
-            etiqueta="Código CIE-10 (opcional)"
-            value={cie10}
-            onChangeText={setCie10}
-            placeholder="Ej. J02.9"
-          />
-          <Campo
-            etiqueta="Tratamiento / indicaciones"
-            value={tratamiento}
-            onChangeText={setTratamiento}
-            multiline
-          />
+          <Text style={[s.seccionTitulo, { color: c.text }]}>
+            Diagnóstico y tratamiento
+          </Text>
+          <View style={s.campoColumna}>
+            <CampoConsulta
+              etiqueta="Diagnóstico"
+              value={diagnostico}
+              onChangeText={setDiagnostico}
+              multiline
+            />
+            <CampoConsulta
+              etiqueta="Código CIE-10 (opcional)"
+              value={cie10}
+              onChangeText={setCie10}
+              placeholder="Ej. J02.9"
+            />
+            <CampoConsulta
+              etiqueta="Tratamiento / indicaciones"
+              value={tratamiento}
+              onChangeText={setTratamiento}
+              multiline
+            />
+          </View>
 
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Campo
-                etiqueta="Temp. (°C)"
-                value={temp}
-                onChangeText={setTemp}
-                keyboardType="numeric"
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Campo
-                etiqueta="Presión"
-                value={presion}
-                onChangeText={setPresion}
-                placeholder="120/80"
+          <Text style={[s.seccionTitulo, { color: c.text }]}>
+            Signos vitales
+          </Text>
+          <View style={s.signosGrid}>
+            <CampoConsulta
+              etiqueta="Temp. (°C)"
+              value={temp}
+              onChangeText={(value) => setTemp(normalizarNumeroDecimal(value))}
+              keyboardType="decimal-pad"
+              media={signosEnColumnas}
+            />
+            <CampoConsulta
+              etiqueta="Presión"
+              value={presion}
+              onChangeText={(value) => setPresion(formatearPresion(value))}
+              placeholder="120/80"
+              keyboardType="numeric"
+              media={signosEnColumnas}
+            />
+            <CampoConsulta
+              etiqueta="Frec. cardiaca"
+              value={fc}
+              onChangeText={(value) => setFc(soloDigitos(value))}
+              keyboardType="numeric"
+              media={signosEnColumnas}
+            />
+            <CampoConsulta
+              etiqueta="Peso (kg)"
+              value={peso}
+              onChangeText={(value) => setPeso(normalizarNumeroDecimal(value))}
+              keyboardType="decimal-pad"
+              media={signosEnColumnas}
+            />
+            <CampoConsulta
+              etiqueta="Talla (cm)"
+              value={talla}
+              onChangeText={(value) => setTalla(normalizarNumeroDecimal(value))}
+              keyboardType="decimal-pad"
+              media={signosEnColumnas}
+            />
+          </View>
+
+          <Text style={[s.seccionTitulo, { color: c.text }]}>
+            Notas y seguimiento
+          </Text>
+          <View style={s.campoColumna}>
+            <CampoConsulta
+              etiqueta="Notas internas"
+              value={notas}
+              onChangeText={setNotas}
+              multiline
+              ayuda="Solo las ve el personal clínico, no el paciente."
+            />
+            <View style={s.campoFechaHora}>
+              <Text style={[s.campoEtiqueta, { color: c.muted }]}>
+                Próxima cita sugerida (opcional)
+              </Text>
+              <SelectorFecha
+                value={proximaFecha}
+                onChange={setProximaFecha}
+                placeholder="Seleccionar fecha"
               />
             </View>
           </View>
-
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Campo
-                etiqueta="Frec. cardiaca"
-                value={fc}
-                onChangeText={setFc}
-                keyboardType="numeric"
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Campo
-                etiqueta="Peso (kg)"
-                value={peso}
-                onChangeText={setPeso}
-                keyboardType="numeric"
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Campo
-                etiqueta="Talla (cm)"
-                value={talla}
-                onChangeText={setTalla}
-                keyboardType="numeric"
-              />
-            </View>
-          </View>
-
-          <Campo
-            etiqueta="Notas internas"
-            value={notas}
-            onChangeText={setNotas}
-            multiline
-            ayuda="Solo las ve el personal clínico, no el paciente."
-          />
-          <Campo
-            etiqueta="Próxima cita sugerida (opcional)"
-            value={proxima}
-            onChangeText={setProxima}
-            placeholder="AAAA-MM-DD"
-          />
 
           <Boton
             texto="Guardar consulta"
@@ -269,3 +343,76 @@ export default function RegistrarConsulta() {
     </PantallaC2>
   );
 }
+
+const s = StyleSheet.create({
+  formulario: {
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
+    gap: 12,
+  },
+  asistenteBoton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 12,
+    minHeight: 48,
+  },
+  asistenteBotonTexto: {
+    color: "#FFF",
+    fontSize: 14,
+    fontWeight: "800",
+    flex: 1,
+    flexShrink: 1,
+    textAlign: "center",
+  },
+  seccionTitulo: {
+    fontSize: 15,
+    fontWeight: "800",
+    marginTop: 4,
+  },
+  campoColumna: {
+    width: "100%",
+    gap: 12,
+  },
+  signosGrid: {
+    width: "100%",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  campo: {
+    width: "100%",
+  },
+  campoFechaHora: {
+    width: "100%",
+  },
+  campoMedio: {
+    width: "48%",
+  },
+  campoEtiqueta: {
+    fontSize: 12,
+    fontWeight: "700",
+    marginBottom: 6,
+  },
+  input: {
+    width: "100%",
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+  },
+  inputMultiline: {
+    minHeight: 110,
+    textAlignVertical: "top",
+  },
+  campoAyuda: {
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 6,
+  },
+});

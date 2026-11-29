@@ -512,13 +512,6 @@ export default function DoctorScreen() {
       onPress: () => router.push("/doctor/pacientes"),
     },
     {
-      icon: "document-text-outline" as const,
-      color: c.primary,
-      titulo: "Expedientes clínicos",
-      desc: "Accede y consulta los expedientes de tus pacientes.",
-      onPress: () => router.push("/doctor/pacientes"),
-    },
-    {
       icon: "create-outline" as const,
       color: c.warning,
       titulo: "Mi perfil profesional",

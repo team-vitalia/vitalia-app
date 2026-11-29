@@ -16,6 +16,7 @@ import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationsContext";
 import api from "../services/api";
 import { useTheme, type Theme } from "../theme/theme";
+import { traducirNotificacion } from "../utils/traducirNotificacion";
 
 interface NotificacionBD {
   id_PK: number;
@@ -301,70 +302,6 @@ export default function NotificationsScreen() {
     };
   };
 
-  const traducirTexto = (texto: string | null): string => {
-    if (!texto) return "";
-
-    const traducciones: Record<string, string> = {
-      "appointment created": "Cita creada",
-      "appointment updated": "Cita actualizada",
-      "appointment cancelled": "Cita cancelada",
-      "appointment canceled": "Cita cancelada",
-      "appointment deleted": "Cita eliminada",
-      "appointment confirmed": "Cita confirmada",
-      "appointment reminder": "Recordatorio de cita",
-      "appointment rescheduled": "Cita reprogramada",
-      "new appointment": "Nueva cita",
-      "new appointment created": "Se ha creado una nueva cita",
-      "patient created": "Paciente registrado",
-      "patient updated": "Paciente actualizado",
-      "doctor created": "Doctor registrado",
-      "doctor updated": "Doctor actualizado",
-      "contract created": "Contrato creado",
-      "contract updated": "Contrato actualizado",
-      "payment received": "Pago recibido",
-      "payment completed": "Pago completado",
-      "payment pending": "Pago pendiente",
-      "prescription created": "Receta creada",
-      "prescription updated": "Receta actualizada",
-      "welcome": "Bienvenido",
-      "system notification": "Notificación del sistema",
-      "new notification": "Nueva notificación",
-      "appointment": "Cita",
-      "created": "Creado",
-      "updated": "Actualizado",
-      "cancelled": "Cancelado",
-      "canceled": "Cancelado",
-      "deleted": "Eliminado",
-      "confirmed": "Confirmado",
-      "completed": "Completado",
-      "reminder": "Recordatorio",
-      "urgent": "Urgente",
-      "information": "Información",
-      "success": "Correcto",
-      "error": "Error",
-      "warning": "Advertencia",
-    };
-
-    const clave = texto.trim().toLowerCase();
-
-    if (traducciones[clave]) {
-      return traducciones[clave];
-    }
-
-    let resultado = texto;
-
-    Object.entries(traducciones)
-      .sort(([a], [b]) => b.length - a.length)
-      .forEach(([ingles, espanol]) => {
-        resultado = resultado.replace(
-          new RegExp(`\\b${ingles.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"),
-          espanol
-        );
-      });
-
-    return resultado;
-  };
-
   const getBadgeInfo = (tipo: string | null) => {
     const t = (tipo || "general").toLowerCase().trim();
     if (t.includes("urgent") || t.includes("alerta") || t.includes("critico")) {
@@ -395,7 +332,7 @@ export default function NotificationsScreen() {
       };
     }
     return {
-      label: traducirTexto(
+      label: traducirNotificacion(
         (tipo || "AVISO").replace(/_/g, " ")
       ).toUpperCase(),
       icon: "notifications" as const,
@@ -409,7 +346,7 @@ export default function NotificationsScreen() {
     const isSelected = seleccionados.includes(item.id_PK);
     const isNoLeido = item.estado === "no_leido";
     const badge = getBadgeInfo(item.tipo);
-    const mensajeTraducido = traducirTexto(item.mensaje);
+    const mensajeTraducido = traducirNotificacion(item.mensaje);
     const { titulo, cuerpo } = parsearMensaje(mensajeTraducido);
     const tieneEnlace = !!item.enlace && item.enlace !== "/notificaciones";
 

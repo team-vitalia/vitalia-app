@@ -328,6 +328,7 @@ export function Campo({
   keyboardType,
   multiline = false,
   ayuda,
+  contenedorStyle,
 }: {
   etiqueta: string;
   value: string;
@@ -336,10 +337,11 @@ export function Campo({
   keyboardType?: KeyboardTypeOptions;
   multiline?: boolean;
   ayuda?: string;
+  contenedorStyle?: object;
 }) {
   const { c, isDark } = useC2Colors();
   return (
-    <View style={s.campo}>
+    <View style={[s.campo, contenedorStyle]}>
       <Text style={[s.campoEtiqueta, { color: c.muted }]}>{etiqueta}</Text>
       <TextInput
         value={value}
@@ -443,17 +445,19 @@ export function ModalBase({
   titulo,
   onClose,
   children,
+  anchoMaximo = 640,
 }: {
   visible: boolean;
   titulo: string;
   onClose: () => void;
   children: ReactNode;
+  anchoMaximo?: number;
 }) {
   const { c, isDark } = useC2Colors();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[s.modalFondo, { backgroundColor: isDark ? "rgba(0,0,0,0.75)" : "rgba(10,30,27,0.45)" }]}>
-        <View style={[s.modalCaja, { backgroundColor: c.card, borderColor: c.border, borderWidth: 1 }]}>
+        <View style={[s.modalCaja, { maxWidth: anchoMaximo, backgroundColor: c.card, borderColor: c.border, borderWidth: 1 }]}>
           <View style={s.modalCabecera}>
             <Text style={[s.modalTitulo, { color: c.text }]}>{titulo}</Text>
             <Pressable onPress={onClose} style={[s.modalCerrar, { backgroundColor: isDark ? "#2D3748" : "#F1F8F6" }]}>

@@ -50,7 +50,7 @@ type IconName = ComponentProps<typeof Ionicons>["name"];
 const ND = Platform.OS !== "web";
 const MAX_ERRORES_VISIBLES = 50;
 const OPCIONES_POR_PAGINA = [10, 20, 50];
-const ANCHO_COMPACTO = 640;
+const ANCHO_COMPACTO = 760;
 
 type FiltroTipo = TipoArticulo | "todos";
 
@@ -788,23 +788,119 @@ function Catalogo() {
 
   const colorStock = (tono: Tono) =>
     tono === "danger" ? k.peligro : tono === "warn" ? k.aviso : k.primario;
+  const estiloSlotExportacion = ND
+    ? s.botonExportacionNativo
+    : compacto
+      ? s.botonExportacionCompacto
+      : s.botonExportacion;
 
-  const encabezadoTabla = () => (
-    <View style={[s.fila, s.encabezado, { backgroundColor: k.primarioSuave, borderColor: k.borde }]}>
-      <Text style={[s.th, { color: k.primario, width: 56 }]}>ID</Text>
-      {!compacto && <Text style={[s.th, { color: k.primario, width: 150 }]}>CÓDIGO DE BARRAS</Text>}
-      <Text style={[s.th, { color: k.primario, flex: 1 }]}>MEDICAMENTO</Text>
-      {!compacto && <Text style={[s.th, { color: k.primario, width: 110 }]}>TIPO</Text>}
-      <Text style={[s.th, { color: k.primario, width: compacto ? 74 : 150 }]}>EXISTENCIAS</Text>
-      <Text style={[s.th, { color: k.primario, width: compacto ? 112 : 124, textAlign: "center" }]}>ACCIONES</Text>
-    </View>
-  );
+  const encabezadoTabla = () => {
+    if (compacto) return null;
+    return (
+      <View style={[s.fila, s.encabezado, { backgroundColor: k.primarioSuave, borderColor: k.borde }]}>
+        <Text style={[s.th, { color: k.primario, width: 56 }]}>ID</Text>
+        <Text style={[s.th, { color: k.primario, width: 150 }]}>CÓDIGO DE BARRAS</Text>
+        <Text style={[s.th, { color: k.primario, flex: 1 }]}>MEDICAMENTO</Text>
+        <Text style={[s.th, { color: k.primario, width: 110 }]}>TIPO</Text>
+        <Text style={[s.th, { color: k.primario, width: 150 }]}>EXISTENCIAS</Text>
+        <Text style={[s.th, { color: k.primario, width: 124, textAlign: "center" }]}>ACCIONES</Text>
+      </View>
+    );
+  };
 
   const filaTabla = (m: Medicamento, i: number) => {
     const est = estadoStock(m);
     const tipo = m.tipo_articulo ?? "medicamento";
     const stock = m.stock_actual ?? 0;
-    const tam = compacto ? 32 : 34;
+    const fondoFila =
+      i % 2 === 1
+        ? k.isDark
+          ? "rgba(255,255,255,0.03)"
+          : "#F8FBFA"
+        : k.tarjeta;
+    const tam = 34;
+
+    if (compacto) {
+      return (
+        <View
+          key={m.id_PK}
+          style={[
+            s.productoCompacto,
+            { borderColor: k.borde, backgroundColor: fondoFila },
+          ]}
+        >
+          <View style={s.productoCompactoCabecera}>
+            <View style={s.productoCompactoDatos}>
+              <Text style={[s.productoCompactoId, { color: k.muted }]}>
+                ARTÍCULO #{m.id_PK}
+              </Text>
+              <Text style={[s.productoCompactoNombre, { color: k.texto }]}>
+                {m.nombre}
+              </Text>
+              {!!m.presentacion && (
+                <Text
+                  style={[s.productoCompactoSub, { color: k.muted }]}
+                  numberOfLines={2}
+                >
+                  {m.presentacion}
+                </Text>
+              )}
+            </View>
+            <View style={s.productoCompactoExistencias}>
+              <Text style={[s.productoCompactoStock, { color: colorStock(est.tono) }]}>
+                {stock}
+              </Text>
+              {!!m.unidad_medida && (
+                <Text
+                  style={[s.productoCompactoSub, { color: k.muted }]}
+                  numberOfLines={1}
+                >
+                  {m.unidad_medida}
+                </Text>
+              )}
+            </View>
+          </View>
+
+          <View style={s.productoCompactoMeta}>
+            <Etiqueta texto={capitalizar(tipo)} tono="info" />
+            <Etiqueta texto={est.texto} tono={est.tono} />
+            {!!m.codigo_barras && (
+              <Text
+                style={[s.productoCompactoCodigo, { color: k.muted }]}
+                numberOfLines={1}
+              >
+                Código: {m.codigo_barras}
+              </Text>
+            )}
+          </View>
+
+          <View style={s.productoCompactoAcciones}>
+            <BotonAccion
+              icono="eye-outline"
+              etiqueta={`Ver ${m.nombre}`}
+              tono="info"
+              tam={40}
+              onPress={() => setDetalle(m)}
+            />
+            <BotonAccion
+              icono="create-outline"
+              etiqueta={`Editar ${m.nombre}`}
+              tono="primario"
+              tam={40}
+              onPress={() => abrirEdicion(m)}
+            />
+            <BotonAccion
+              icono="trash-outline"
+              etiqueta={`Eliminar ${m.nombre}`}
+              tono="peligro"
+              tam={40}
+              onPress={() => pedirBaja(m)}
+            />
+          </View>
+        </View>
+      );
+    }
+
     return (
       <View
         key={m.id_PK}
@@ -813,21 +909,15 @@ function Catalogo() {
           s.filaDatos,
           {
             borderColor: k.borde,
-            backgroundColor: i % 2 === 1
-                ? k.isDark
-                  ? "rgba(255,255,255,0.03)"
-                  : "#F8FBFA"
-                : k.tarjeta,
+            backgroundColor: fondoFila,
           },
         ]}
       >
         <Text style={[s.tdId, { color: k.muted, width: 56 }]}>#{m.id_PK}</Text>
 
-        {!compacto && (
-          <Text style={[s.tdMono, { color: m.codigo_barras ? k.texto : k.muted, width: 150 }]} numberOfLines={1}>
-            {m.codigo_barras || "Sin código"}
-          </Text>
-        )}
+        <Text style={[s.tdMono, { color: m.codigo_barras ? k.texto : k.muted, width: 150 }]} numberOfLines={1}>
+          {m.codigo_barras || "Sin código"}
+        </Text>
 
         <View style={{ flex: 1, paddingRight: 8 }}>
           <Text style={[s.tdNombre, { color: k.texto }]} numberOfLines={2}>
@@ -840,27 +930,21 @@ function Catalogo() {
           )}
         </View>
 
-        {!compacto && (
-          <View style={{ width: 110, alignItems: "flex-start" }}>
-            <Etiqueta texto={capitalizar(tipo)} tono="info" />
-          </View>
-        )}
-
-        <View style={{ width: compacto ? 74 : 150 }}>
-          <Text style={[s.tdStock, { color: colorStock(est.tono) }]}>
-            {stock}
-            {!compacto && m.unidad_medida ? <Text style={[s.tdSub, { color: k.muted }]}> {m.unidad_medida}</Text> : null}
-          </Text>
-          {compacto ? (
-            <View style={[s.punto, { backgroundColor: colorStock(est.tono) }]} />
-          ) : (
-            <View style={{ alignSelf: "flex-start", marginTop: 2 }}>
-              <Etiqueta texto={est.texto} tono={est.tono} />
-            </View>
-          )}
+        <View style={{ width: 110, alignItems: "flex-start" }}>
+          <Etiqueta texto={capitalizar(tipo)} tono="info" />
         </View>
 
-        <View style={[s.acciones, { width: compacto ? 112 : 124 }]}>
+        <View style={{ width: 150 }}>
+          <Text style={[s.tdStock, { color: colorStock(est.tono) }]}>
+            {stock}
+            {m.unidad_medida ? <Text style={[s.tdSub, { color: k.muted }]}> {m.unidad_medida}</Text> : null}
+          </Text>
+          <View style={{ alignSelf: "flex-start", marginTop: 2 }}>
+            <Etiqueta texto={est.texto} tono={est.tono} />
+          </View>
+        </View>
+
+        <View style={[s.acciones, { width: 124 }]}>
           <BotonAccion icono="eye-outline" etiqueta={`Ver ${m.nombre}`} tono="info" tam={tam} onPress={() => setDetalle(m)} />
           <BotonAccion icono="create-outline" etiqueta={`Editar ${m.nombre}`} tono="primario" tam={tam} onPress={() => abrirEdicion(m)} />
           <BotonAccion icono="trash-outline" etiqueta={`Eliminar ${m.nombre}`} tono="peligro" tam={tam} onPress={() => pedirBaja(m)} />
@@ -920,22 +1004,37 @@ function Catalogo() {
             <Ionicons name="swap-vertical-outline" size={15} color={k.primario} />
             <Text style={[s.seccionTitulo, { color: k.muted }]}>EXCEL Y PDF</Text>
           </View>
-          <View style={s.barra}>
-            <BotonIcono texto="Importar Excel" icono="cloud-upload-outline" variante="suave" grow onPress={abrirImportacion} />
-            <BotonIcono
-              texto="Exportar Excel"
-              icono="download-outline"
-              grow
-              deshabilitado={ocupado}
-              onPress={() => descargar("excel")}
-            />
-            <BotonIcono
-              texto="Exportar PDF"
-              icono="document-text-outline"
-              grow
-              deshabilitado={ocupado}
-              onPress={() => descargar("pdf")}
-            />
+          <View
+            style={[
+              s.barraExportaciones,
+              compacto && !ND && s.barraExportacionesCompacta,
+              ND && s.barraExportacionesNativa,
+            ]}
+          >
+            <View style={estiloSlotExportacion}>
+              <BotonIcono
+                texto="Importar Excel"
+                icono="cloud-upload-outline"
+                variante="suave"
+                onPress={abrirImportacion}
+              />
+            </View>
+            <View style={estiloSlotExportacion}>
+              <BotonIcono
+                texto="Exportar Excel"
+                icono="download-outline"
+                deshabilitado={ocupado}
+                onPress={() => descargar("excel")}
+              />
+            </View>
+            <View style={estiloSlotExportacion}>
+              <BotonIcono
+                texto="Exportar PDF"
+                icono="document-text-outline"
+                deshabilitado={ocupado}
+                onPress={() => descargar("pdf")}
+              />
+            </View>
           </View>
           <Text style={[s.nota, { color: k.muted }]}>
             Las exportaciones respetan la búsqueda y el filtro actuales. Las existencias y los lotes se registran en «Entrada por código de barras».
@@ -982,92 +1081,173 @@ function Catalogo() {
         visible={formAbierto}
         titulo={editandoId ? "Editar medicamento" : "Nuevo medicamento"}
         onClose={() => setFormAbierto(false)}
+        anchoMaximo={760}
       >
-        <Seccion titulo="Tipo de artículo" icono="apps-outline">
-          <View style={s.chips}>
-            {TIPOS.map((t) => {
-              const activo = form.tipo_articulo === t.valor;
-              return (
-                <Pressable
-                  key={t.valor}
-                  onPress={() => cambiar("tipo_articulo", t.valor)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: activo }}
-                  style={[
-                    s.chipTipo,
-                    { borderColor: activo ? k.primario : k.borde, backgroundColor: activo ? k.primarioSuave : k.tarjeta },
-                  ]}
-                >
-                  <Ionicons name={t.icono} size={18} color={activo ? k.primario : k.muted} />
-                  <Text style={{ fontWeight: "700", fontSize: 13, color: activo ? k.primario : k.muted }}>{t.etiqueta}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </Seccion>
-
-        <Seccion titulo="Información general" icono="document-text-outline">
-          <Campo etiqueta="Nombre *" value={form.nombre} onChangeText={(t) => cambiar("nombre", t)} placeholder="Ej. Paracetamol" />
-          <Campo etiqueta="Principio activo" value={form.principio_activo} onChangeText={(t) => cambiar("principio_activo", t)} placeholder="Ej. Paracetamol" />
-          <Campo
-            etiqueta="Presentación"
-            value={form.presentacion}
-            onChangeText={(t) => cambiar("presentacion", t)}
-            placeholder="Ej. 500 mg, caja con 20 tabletas"
-          />
-          <Campo etiqueta="Descripción" value={form.descripcion} onChangeText={(t) => cambiar("descripcion", t)} multiline />
-        </Seccion>
-
-        <Seccion titulo="Clasificación" icono="pricetags-outline">
-          <Campo etiqueta="Categoría" value={form.categoria} onChangeText={(t) => cambiar("categoria", t)} placeholder="Ej. Analgésico" />
-          <Campo
-            etiqueta="Unidad de medida"
-            value={form.unidad_medida}
-            onChangeText={(t) => cambiar("unidad_medida", t)}
-            placeholder="Ej. caja, pieza, frasco"
-          />
-          {form.tipo_articulo === "medicamento" && (
-            <View style={[s.interruptor, { borderColor: k.borde, backgroundColor: k.tarjeta }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={[s.interruptorTitulo, { color: k.texto }]}>Requiere receta médica</Text>
-                <Text style={[s.nota, { color: k.muted }]}>Solo se entregará con una receta activa.</Text>
-              </View>
-              <Switch
-                value={form.requiere_receta}
-                onValueChange={(v) => cambiar("requiere_receta", v)}
-                trackColor={{ false: k.borde, true: k.primario }}
-                thumbColor="#FFFFFF"
+        <View style={s.formularioContenido}>
+          <View
+            style={[
+              s.formularioIntro,
+              { backgroundColor: k.primarioSuave, borderColor: k.borde },
+            ]}
+          >
+            <View style={[s.formularioIntroIcono, { backgroundColor: k.tarjeta }]}>
+              <Ionicons
+                name={editandoId ? "create-outline" : "add-circle-outline"}
+                size={21}
+                color={k.primario}
               />
             </View>
-          )}
-        </Seccion>
+            <View style={s.formularioIntroTexto}>
+              <Text style={[s.formularioIntroTitulo, { color: k.texto }]}>
+                {editandoId ? "Actualiza la ficha del artículo" : "Registra un artículo del catálogo"}
+              </Text>
+              <Text style={[s.formularioIntroDetalle, { color: k.muted }]}>
+                Completa la información necesaria. Los campos se organizan según el espacio disponible.
+              </Text>
+            </View>
+          </View>
 
-        <Seccion titulo="Inventario" icono="cube-outline">
-          <Campo
-            etiqueta="Código de barras"
-            value={form.codigo_barras}
-            onChangeText={(t) => cambiar("codigo_barras", t)}
-            placeholder="Opcional (se usa al escanear la entrada)"
-          />
-          <Campo
-            etiqueta="Stock mínimo"
-            value={form.stock_minimo}
-            onChangeText={(t) => cambiar("stock_minimo", t.replace(/[^0-9]/g, ""))}
-            keyboardType="numeric"
-            placeholder="0"
-            ayuda="Alerta de reposición. 0 = usar el umbral general."
-          />
-        </Seccion>
+          <Seccion titulo="Tipo de artículo" icono="apps-outline">
+            <View style={s.chips}>
+              {TIPOS.map((t) => {
+                const activo = form.tipo_articulo === t.valor;
+                return (
+                  <Pressable
+                    key={t.valor}
+                    onPress={() => cambiar("tipo_articulo", t.valor)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: activo }}
+                    style={[
+                      s.chipTipo,
+                      { borderColor: activo ? k.primario : k.borde, backgroundColor: activo ? k.primarioSuave : k.tarjeta },
+                    ]}
+                  >
+                    <Ionicons name={t.icono} size={18} color={activo ? k.primario : k.muted} />
+                    <Text style={{ fontWeight: "700", fontSize: 13, color: activo ? k.primario : k.muted }}>{t.etiqueta}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Seccion>
 
-        <View style={s.pieModal}>
-          <BotonIcono texto="Cancelar" icono="close-outline" grow onPress={() => setFormAbierto(false)} />
-          <BotonIcono
-            texto={editandoId ? "Guardar cambios" : "Registrar"}
-            icono="checkmark-circle-outline"
-            variante="primario"
-            grow
-            onPress={intentarGuardar}
-          />
+          <Seccion titulo="Información general" icono="document-text-outline">
+            <View style={s.formularioGrid}>
+              <View style={[s.formularioCampo, s.formularioCampoCompleto]}>
+                <Campo
+                  etiqueta="Nombre *"
+                  value={form.nombre}
+                  onChangeText={(t) => cambiar("nombre", t)}
+                  placeholder="Ej. Paracetamol"
+                  contenedorStyle={s.formularioCampoInterno}
+                />
+              </View>
+              <View style={[s.formularioCampo, compacto && s.formularioCampoCompleto]}>
+                <Campo
+                  etiqueta="Principio activo"
+                  value={form.principio_activo}
+                  onChangeText={(t) => cambiar("principio_activo", t)}
+                  placeholder="Ej. Paracetamol"
+                  contenedorStyle={s.formularioCampoInterno}
+                />
+              </View>
+              <View style={[s.formularioCampo, compacto && s.formularioCampoCompleto]}>
+                <Campo
+                  etiqueta="Presentación"
+                  value={form.presentacion}
+                  onChangeText={(t) => cambiar("presentacion", t)}
+                  placeholder="Ej. 500 mg, caja con 20 tabletas"
+                  contenedorStyle={s.formularioCampoInterno}
+                />
+              </View>
+              <View style={[s.formularioCampo, s.formularioCampoCompleto]}>
+                <Campo
+                  etiqueta="Descripción"
+                  value={form.descripcion}
+                  onChangeText={(t) => cambiar("descripcion", t)}
+                  multiline
+                  contenedorStyle={s.formularioCampoInterno}
+                />
+              </View>
+            </View>
+          </Seccion>
+
+          <Seccion titulo="Clasificación" icono="pricetags-outline">
+            <View style={s.formularioGrid}>
+              <View style={[s.formularioCampo, compacto && s.formularioCampoCompleto]}>
+                <Campo
+                  etiqueta="Categoría"
+                  value={form.categoria}
+                  onChangeText={(t) => cambiar("categoria", t)}
+                  placeholder="Ej. Analgésico"
+                  contenedorStyle={s.formularioCampoInterno}
+                />
+              </View>
+              <View style={[s.formularioCampo, compacto && s.formularioCampoCompleto]}>
+                <Campo
+                  etiqueta="Unidad de medida"
+                  value={form.unidad_medida}
+                  onChangeText={(t) => cambiar("unidad_medida", t)}
+                  placeholder="Ej. caja, pieza, frasco"
+                  contenedorStyle={s.formularioCampoInterno}
+                />
+              </View>
+            </View>
+            {form.tipo_articulo === "medicamento" && (
+              <View style={[s.interruptor, { borderColor: k.borde, backgroundColor: k.tarjeta }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[s.interruptorTitulo, { color: k.texto }]}>Requiere receta médica</Text>
+                  <Text style={[s.nota, { color: k.muted }]}>Solo se entregará con una receta activa.</Text>
+                </View>
+                <Switch
+                  value={form.requiere_receta}
+                  onValueChange={(v) => cambiar("requiere_receta", v)}
+                  trackColor={{ false: k.borde, true: k.primario }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            )}
+          </Seccion>
+
+          <Seccion titulo="Inventario" icono="cube-outline">
+            <View style={s.formularioGrid}>
+              <View style={[s.formularioCampo, compacto && s.formularioCampoCompleto]}>
+                <Campo
+                  etiqueta="Código de barras"
+                  value={form.codigo_barras}
+                  onChangeText={(t) => cambiar("codigo_barras", t)}
+                  placeholder="Opcional (se usa al escanear la entrada)"
+                  contenedorStyle={s.formularioCampoInterno}
+                />
+              </View>
+              <View style={[s.formularioCampo, compacto && s.formularioCampoCompleto]}>
+                <Campo
+                  etiqueta="Stock mínimo"
+                  value={form.stock_minimo}
+                  onChangeText={(t) => cambiar("stock_minimo", t.replace(/[^0-9]/g, ""))}
+                  keyboardType="numeric"
+                  placeholder="0"
+                  ayuda="Alerta de reposición. 0 = usar el umbral general."
+                  contenedorStyle={s.formularioCampoInterno}
+                />
+              </View>
+            </View>
+          </Seccion>
+
+          <View style={[s.pieModal, compacto && s.pieModalCompacto]}>
+            <BotonIcono
+              texto="Cancelar"
+              icono="close-outline"
+              grow={!compacto}
+              onPress={() => setFormAbierto(false)}
+            />
+            <BotonIcono
+              texto={editandoId ? "Guardar cambios" : "Registrar"}
+              icono="checkmark-circle-outline"
+              variante="primario"
+              grow={!compacto}
+              onPress={intentarGuardar}
+            />
+          </View>
         </View>
       </ModalBase>
 
@@ -1221,6 +1401,23 @@ const s = StyleSheet.create({
   btnTexto: { fontSize: 14, fontWeight: "700" },
 
   barra: { flexDirection: "row", flexWrap: "wrap", gap: 10, alignItems: "center" },
+  barraExportaciones: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "stretch",
+    gap: 10,
+  },
+  barraExportacionesCompacta: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
+  barraExportacionesNativa: {
+    flexDirection: "column",
+    alignItems: "center",
+  },
+  botonExportacion: { flexGrow: 1, flexBasis: 190, minWidth: 190 },
+  botonExportacionCompacto: { width: "100%" },
+  botonExportacionNativo: { width: "88%", maxWidth: 360 },
   buscador: {
     flexDirection: "row",
     alignItems: "center",
@@ -1237,8 +1434,72 @@ const s = StyleSheet.create({
   seccion: { borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 12, gap: 6 },
   seccionCabecera: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
   seccionTitulo: { fontSize: 11, fontWeight: "800", letterSpacing: 0.8 },
-
+  formularioContenido: { gap: 0 },
+  formularioIntro: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  formularioIntroIcono: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  formularioIntroTexto: { flex: 1, minWidth: 0, gap: 3 },
+  formularioIntroTitulo: { fontSize: 14, fontWeight: "800" },
+  formularioIntroDetalle: { fontSize: 12, lineHeight: 18 },
+  formularioGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  formularioCampo: { flexGrow: 1, flexBasis: 230, minWidth: 0 },
+  formularioCampoCompleto: { flexBasis: "100%", width: "100%" },
+  formularioCampoInterno: {
+    flex: 0,
+    width: "100%",
+    minWidth: 0,
+    marginBottom: 0,
+  },
   tabla: { borderWidth: 1, borderRadius: 16, overflow: "hidden" },
+  productoCompacto: {
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  productoCompactoCabecera: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  productoCompactoDatos: { flex: 1, minWidth: 0, gap: 3 },
+  productoCompactoId: { fontSize: 10, fontWeight: "800", letterSpacing: 0.5 },
+  productoCompactoNombre: { fontSize: 15, fontWeight: "700", lineHeight: 20 },
+  productoCompactoSub: { fontSize: 11.5, lineHeight: 16 },
+  productoCompactoExistencias: { minWidth: 52, alignItems: "flex-end", paddingTop: 2 },
+  productoCompactoStock: { fontSize: 20, fontWeight: "800" },
+  productoCompactoMeta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 6,
+  },
+  productoCompactoCodigo: { flexShrink: 1, minWidth: 0, fontSize: 11 },
+  productoCompactoAcciones: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 8,
+  },
   fila: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12 },
   encabezado: { paddingVertical: 11, borderBottomWidth: 1 },
   filaDatos: { paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, minHeight: 60 },
@@ -1273,6 +1534,7 @@ const s = StyleSheet.create({
   filaDatoValor: { fontSize: 14, fontWeight: "600", flex: 1, textAlign: "right" },
   descripcion: { fontSize: 14, lineHeight: 21 },
   pieModal: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 6, marginBottom: 4 },
+  pieModalCompacto: { flexDirection: "column", flexWrap: "nowrap", alignItems: "stretch" },
 
   chipTipo: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1 },
   interruptor: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 12, borderWidth: 1, marginTop: 4 },

@@ -1,16 +1,20 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { useTheme, type Theme } from "../../../theme/theme";
 import { useAppAlert } from "../../../context/AppAlertContext";
 import {
     ActivityIndicator,
     Modal,
+    KeyboardAvoidingView,
+    Platform,
     ScrollView,
     StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
     View,
+    useWindowDimensions,
 } from "react-native";
 
 import { useRouter } from "expo-router";
@@ -42,6 +46,7 @@ const FORMULARIO_VACIO: FormularioEspecialidad = {
 export default function EspecialidadesScreen() {
     const c = useTheme();
     const styles = useMemo(() => createStyles(c), [c]);
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
     const router = useRouter();
     const showAlert = useAppAlert();
     const { token } = useAuth();
@@ -59,6 +64,15 @@ export default function EspecialidadesScreen() {
         useState<Especialidad | null>(null);
     const [eliminando, setEliminando] = useState(false);
     const [error, setError] = useState("");
+    const [anchoPantalla, setAnchoPantalla] = useState(0);
+    const [anchoLista, setAnchoLista] = useState(0);
+    const compacto = anchoPantalla > 0 ? anchoPantalla < 640 : windowWidth < 640;
+    const compactoModal = windowWidth < 640;
+    const columnas = anchoLista >= 600 ? 2 : 1;
+    const anchoTarjeta =
+        anchoLista > 0
+            ? (anchoLista - 14 * (columnas - 1)) / columnas
+            : undefined;
     const mostrarAlerta = useCallback((
         titulo: string,
         mensaje: string,
@@ -311,7 +325,13 @@ export default function EspecialidadesScreen() {
     return (
         <ScrollView
             style={styles.pantalla}
-            contentContainerStyle={styles.contenido}
+            contentContainerStyle={[
+                styles.contenido,
+                compacto && styles.contenidoCompacto,
+            ]}
+            onLayout={(event) =>
+                setAnchoPantalla(event.nativeEvent.layout.width)
+            }
         >
             <TouchableOpacity
                 style={styles.botonVolver}
@@ -320,13 +340,23 @@ export default function EspecialidadesScreen() {
             >
                 <Text style={styles.textoVolver}>← Volver</Text>
             </TouchableOpacity>
-            <View style={styles.encabezado}>
+            <View
+                style={[
+                    styles.encabezado,
+                    compacto && styles.encabezadoCompacto,
+                ]}
+            >
                 <View style={styles.encabezadoTexto}>
                     <Text style={styles.etiquetaSeccion}>
                         ADMINISTRACIÓN
                     </Text>
 
-                    <Text style={styles.titulo}>
+                    <Text
+                        style={[
+                            styles.titulo,
+                            compacto && styles.tituloCompacto,
+                        ]}
+                    >
                         Especialidades
                     </Text>
 
@@ -336,7 +366,10 @@ export default function EspecialidadesScreen() {
                 </View>
 
                 <TouchableOpacity
-                    style={styles.botonPrincipal}
+                    style={[
+                        styles.botonPrincipal,
+                        compacto && styles.botonPrincipalCompacto,
+                    ]}
                     onPress={abrirNueva}
                     activeOpacity={0.8}
                 >
@@ -375,66 +408,115 @@ export default function EspecialidadesScreen() {
                     </Text>
                 </View>
             ) : (
-                <View style={styles.lista}>
+                <View
+                    style={styles.lista}
+                    onLayout={(event) =>
+                        setAnchoLista(event.nativeEvent.layout.width)
+                    }
+                >
                     {especialidades.map((especialidad) => (
                         <View
                             key={especialidad.id_PK}
-                            style={styles.tarjeta}
+                            style={[
+                                styles.tarjeta,
+                                {
+                                    width: anchoTarjeta ?? "100%",
+                                },
+                            ]}
                         >
-                            <View style={styles.tarjetaEncabezado}>
-                                <View style={styles.iconoEspecialidad}>
-                                    <Text style={styles.iconoEspecialidadTexto}>
-                                        Agregar
-                                    </Text>
+                            <View style={styles.tarjetaPrincipal}>
+                                <View style={styles.tarjetaEncabezado}>
+                                    <View style={styles.iconoEspecialidad}>
+                                        <Ionicons
+                                            name="medical-outline"
+                                            size={22}
+                                            color={c.primary}
+                                        />
+                                    </View>
+
+                                    <View style={styles.detalles}>
+                                        <Text style={styles.nombre}>
+                                            {especialidad.nombre}
+                                        </Text>
+
+                                        <View style={styles.badgeCodigo}>
+                                            <Text
+                                                style={
+                                                    styles.badgeCodigoTexto
+                                                }
+                                                numberOfLines={1}
+                                                ellipsizeMode="tail"
+                                            >
+                                                {especialidad.codigo
+                                                    ? `Código: ${especialidad.codigo}`
+                                                    : "Sin código"}
+                                            </Text>
+                                        </View>
+                                    </View>
                                 </View>
 
-                                <View style={styles.detalles}>
-                                    <Text style={styles.nombre}>
-                                        {especialidad.nombre}
+                                <View style={styles.descripcionPanel}>
+                                    <Text
+                                        style={styles.descripcionEtiqueta}
+                                    >
+                                        DESCRIPCIÓN
                                     </Text>
-
-                                    <View style={styles.badgeCodigo}>
-                                        <Text style={styles.badgeCodigoTexto}>
-                                            {especialidad.codigo
-                                                ? `Código: ${especialidad.codigo}`
-                                                : "Sin código"}
-                                        </Text>
-                                    </View>
+                                    <Text
+                                        style={[
+                                            styles.descripcion,
+                                            !especialidad.descripcion &&
+                                                styles.descripcionVacia,
+                                        ]}
+                                    >
+                                        {especialidad.descripcion ||
+                                            "Sin descripción registrada."}
+                                    </Text>
                                 </View>
                             </View>
 
-                            {especialidad.descripcion ? (
-                                <Text style={styles.descripcion}>
-                                    {especialidad.descripcion}
-                                </Text>
-                            ) : (
-                                <Text style={styles.descripcionVacia}>
-                                    Sin descripción registrada.
-                                </Text>
-                            )}
+                            <View style={styles.tarjetaAcciones}>
+                                <View style={styles.divisorTarjeta} />
+                                <View style={styles.acciones}>
+                                    <TouchableOpacity
+                                        style={styles.botonEditar}
+                                        onPress={() =>
+                                            abrirEdicion(especialidad)
+                                        }
+                                        activeOpacity={0.7}
+                                    >
+                                        <Ionicons
+                                            name="create-outline"
+                                            size={16}
+                                            color={c.primary}
+                                        />
+                                        <Text
+                                            style={styles.botonEditarTexto}
+                                            numberOfLines={1}
+                                        >
+                                            Editar
+                                        </Text>
+                                    </TouchableOpacity>
 
-                            <View style={styles.divisorTarjeta} />
-
-                            <View style={styles.acciones}>
-                                <TouchableOpacity
-                                    style={styles.botonEditar}
-                                    onPress={() => abrirEdicion(especialidad)}
-                                    activeOpacity={0.7}
-                                >
-                                    <Text style={styles.botonEditarTexto}>
-                                        Editar
-                                    </Text>
-                                </TouchableOpacity>
-
-                                <TouchableOpacity
-                                    style={styles.botonEliminar}
-                                    onPress={() => eliminarEspecialidad(especialidad)}
-                                    activeOpacity={0.7}
-                                >
-                                    <Text style={styles.botonEliminarTexto}>
-                                        Eliminar
-                                    </Text>
-                                </TouchableOpacity>
+                                    <TouchableOpacity
+                                        style={styles.botonEliminar}
+                                        onPress={() =>
+                                            eliminarEspecialidad(especialidad)
+                                        }
+                                        activeOpacity={0.7}
+                                    >
+                                        <Ionicons
+                                            name="trash-outline"
+                                            size={16}
+                                            color="#B42318"
+                                        />
+                                        <Text
+                                            style={styles.botonEliminarTexto}
+                                            numberOfLines={1}
+                                        >
+                                            Eliminar
+                                        </Text>
+                                    </TouchableOpacity>
+                                </View>
                             </View>
                         </View>
                     ))}
@@ -447,75 +529,147 @@ export default function EspecialidadesScreen() {
                 animationType="fade"
                 onRequestClose={() => setModalVisible(false)}
             >
-                <View style={styles.fondoModal}>
-                    <View style={styles.modal}>
-                        <Text style={styles.modalTitulo}>
-                            {especialidadEditar
-                                ? "Editar especialidad"
-                                : "Nueva especialidad"}
-                        </Text>
-
-                        <Text style={styles.etiqueta}>Nombre *</Text>
-                        <TextInput
-                            style={styles.input}
-                            value={formulario.nombre}
-                            onChangeText={(v) =>
-                                actualizarCampo("nombre", v)
-                            }
-                            placeholder="Ej. Cardiología"
-                            maxLength={100}
-                        />
-
-                        <Text style={styles.etiqueta}>Descripción</Text>
-                        <TextInput
-                            style={[styles.input, styles.inputMultilinea]}
-                            value={formulario.descripcion}
-                            onChangeText={(v) =>
-                                actualizarCampo("descripcion", v)
-                            }
-                            placeholder="Descripción de la especialidad"
-                            multiline
-                            numberOfLines={3}
-                        />
-
-                        <Text style={styles.etiqueta}>Código</Text>
-                        <TextInput
-                            style={styles.input}
-                            value={formulario.codigo}
-                            onChangeText={(v) =>
-                                actualizarCampo("codigo", v)
-                            }
-                            placeholder="Ej. CARD"
-                        />
-
-                        <View style={styles.botonesModal}>
-                            <TouchableOpacity
-                                style={styles.botonCancelar}
-                                onPress={() => setModalVisible(false)}
-                                disabled={guardando}
+                <KeyboardAvoidingView
+                    style={styles.keyboardAvoiding}
+                    behavior={Platform.OS === "ios" ? "padding" : "height"}
+                >
+                    <View
+                        style={[
+                            styles.fondoModal,
+                            compactoModal && styles.fondoModalCompacto,
+                        ]}
+                    >
+                        <View
+                            style={[
+                                styles.modal,
+                                compactoModal && styles.modalCompacto,
+                            ]}
+                        >
+                            <ScrollView
+                                style={styles.modalScroll}
+                                keyboardShouldPersistTaps="handled"
+                                showsVerticalScrollIndicator={false}
+                                contentContainerStyle={styles.formularioContenido}
                             >
-                                <Text style={styles.botonCancelarTexto}>
-                                    Cancelar
+                                <Text style={styles.modalTitulo}>
+                                    {especialidadEditar
+                                        ? "Editar especialidad"
+                                        : "Nueva especialidad"}
                                 </Text>
-                            </TouchableOpacity>
+                                <Text style={styles.formularioAyuda}>
+                                    Mantén la información clara para que el equipo pueda identificarla fácilmente.
+                                </Text>
 
-                            <TouchableOpacity
-                                style={[
-                                    styles.botonPrincipal,
-                                    guardando && styles.deshabilitado,
-                                ]}
-                                onPress={guardarEspecialidad}
-                                disabled={guardando}
-                            >
-                                <Text style={styles.botonPrincipalTexto}>
-                                    {guardando
-                                        ? "Guardando..."
-                                        : "Guardar"}
-                                </Text>
-                            </TouchableOpacity>
+                                <View
+                                    style={[
+                                        styles.formularioCampos,
+                                        !compactoModal &&
+                                            styles.formularioCamposAmplio,
+                                    ]}
+                                >
+                                    <View
+                                        style={
+                                            compactoModal
+                                                ? styles.campoCompleto
+                                                : styles.campoNombre
+                                        }
+                                    >
+                                        <Text style={styles.etiqueta}>Nombre *</Text>
+                                        <TextInput
+                                            style={styles.input}
+                                            value={formulario.nombre}
+                                            onChangeText={(v) =>
+                                                actualizarCampo("nombre", v)
+                                            }
+                                            placeholder="Ej. Cardiología"
+                                            maxLength={100}
+                                        />
+                                    </View>
+
+                                    <View
+                                        style={
+                                            compactoModal
+                                                ? styles.campoCompleto
+                                                : styles.campoCodigo
+                                        }
+                                    >
+                                        <Text style={styles.etiqueta}>Código</Text>
+                                        <TextInput
+                                            style={styles.input}
+                                            value={formulario.codigo}
+                                            onChangeText={(v) =>
+                                                actualizarCampo("codigo", v)
+                                            }
+                                            placeholder="Ej. CARD"
+                                        />
+                                    </View>
+
+                                    <View style={styles.campoCompleto}>
+                                        <Text style={styles.etiqueta}>Descripción</Text>
+                                        <TextInput
+                                            style={[
+                                                styles.input,
+                                                styles.inputMultilinea,
+                                            ]}
+                                            value={formulario.descripcion}
+                                            onChangeText={(v) =>
+                                                actualizarCampo(
+                                                    "descripcion",
+                                                    v
+                                                )
+                                            }
+                                            placeholder="Describe brevemente esta especialidad"
+                                            multiline
+                                            numberOfLines={4}
+                                        />
+                                    </View>
+                                </View>
+
+                                <View
+                                    style={[
+                                        styles.botonesModal,
+                                        compactoModal &&
+                                            styles.botonesModalCompacto,
+                                    ]}
+                                >
+                                    <TouchableOpacity
+                                        style={[
+                                            styles.botonCancelar,
+                                            !compactoModal &&
+                                                styles.botonFormularioAmplio,
+                                        ]}
+                                        onPress={() => setModalVisible(false)}
+                                        disabled={guardando}
+                                    >
+                                        <Text style={styles.botonCancelarTexto}>
+                                            Cancelar
+                                        </Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        style={[
+                                            styles.botonPrincipal,
+                                            styles.botonGuardarFormulario,
+                                            !compactoModal &&
+                                                styles.botonFormularioAmplio,
+                                            guardando && styles.deshabilitado,
+                                        ]}
+                                        onPress={guardarEspecialidad}
+                                        disabled={guardando}
+                                    >
+                                        <Text
+                                            style={styles.botonPrincipalTexto}
+                                        >
+                                            {guardando
+                                                ? "Guardando..."
+                                                : "Guardar"}
+                                        </Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </ScrollView>
                         </View>
                     </View>
-                </View>
+                </KeyboardAvoidingView>
             </Modal>
             
             <Modal
@@ -528,63 +682,96 @@ export default function EspecialidadesScreen() {
                     }
                 }}
             >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalCard}>
-                        <View style={styles.modalIconEliminar}>
-                            <Text style={styles.modalIconEliminarTexto}>!</Text>
-                        </View>
-
-                        <Text style={styles.modalTitle}>
-                            Confirmar eliminación
-                        </Text>
-
-                        <Text style={styles.modalMessage}>
-                            ¿Deseas eliminar la especialidad?
-                        </Text>
-
-                        <View style={styles.especialidadResaltada}>
-                            <Text style={styles.nombreEspecialidadModal}>
-                                {especialidadEliminar?.nombre}
-                            </Text>
-                        </View>
-
-                        <View style={styles.modalInfo}>
-                            <Text style={styles.modalInfoText}>
-                                Esta acción eliminará el registro de la especialidad.
-                                Solo puedes continuar si no tiene doctores asignados.
-                            </Text>
-                        </View>
-
-                        <View style={styles.botonesEliminarModal}>
-                            <TouchableOpacity
-                                style={styles.modalCancelar}
-                                onPress={() => setModalEliminar(false)}
-                                disabled={eliminando}
-                                activeOpacity={0.8}
-                            >
-                                <Text style={styles.modalCancelarTexto}>
-                                    Cancelar
+                <View
+                    style={[
+                        styles.modalOverlay,
+                        compactoModal && styles.fondoModalCompacto,
+                    ]}
+                >
+                    <View
+                        style={[
+                            styles.modalCard,
+                            { maxHeight: Math.max(200, windowHeight * 0.88) },
+                            compactoModal && styles.modalCompacto,
+                        ]}
+                    >
+                        <ScrollView
+                            style={styles.confirmacionScroll}
+                            contentContainerStyle={
+                                styles.confirmacionContenido
+                            }
+                            showsVerticalScrollIndicator={false}
+                        >
+                            <View style={styles.modalIconEliminar}>
+                                <Text style={styles.modalIconEliminarTexto}>
+                                    !
                                 </Text>
-                            </TouchableOpacity>
+                            </View>
 
-                            <TouchableOpacity
+                            <Text style={styles.modalTitle}>
+                                Confirmar eliminación
+                            </Text>
+
+                            <Text style={styles.modalMessage}>
+                                ¿Deseas eliminar la especialidad?
+                            </Text>
+
+                            <View style={styles.especialidadResaltada}>
+                                <Text style={styles.nombreEspecialidadModal}>
+                                    {especialidadEliminar?.nombre}
+                                </Text>
+                            </View>
+
+                            <View style={styles.modalInfo}>
+                                <Text style={styles.modalInfoText}>
+                                    Esta acción eliminará el registro de la especialidad.
+                                    Solo puedes continuar si no tiene doctores asignados.
+                                </Text>
+                            </View>
+
+                            <View
                                 style={[
-                                    styles.modalEliminarBoton,
-                                    eliminando && styles.deshabilitado,
+                                    styles.botonesEliminarModal,
+                                    compactoModal &&
+                                        styles.botonesEliminarCompacto,
                                 ]}
-                                onPress={confirmarEliminar}
-                                disabled={eliminando}
-                                activeOpacity={0.8}
                             >
-                                {eliminando ? (
-                                    <ActivityIndicator color="#FFFFFF" />
-                                ) : (
-                                    <Text style={styles.modalEliminarTexto}>
-                                        Sí, eliminar
+                                <TouchableOpacity
+                                    style={[
+                                        styles.modalCancelar,
+                                        !compactoModal &&
+                                            styles.botonEliminarModalAmplio,
+                                    ]}
+                                    onPress={() => setModalEliminar(false)}
+                                    disabled={eliminando}
+                                    activeOpacity={0.8}
+                                >
+                                    <Text style={styles.modalCancelarTexto}>
+                                        Cancelar
                                     </Text>
-                                )}
-                            </TouchableOpacity>
-                        </View>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={[
+                                        styles.modalEliminarBoton,
+                                        !compactoModal &&
+                                            styles.botonEliminarModalAmplio,
+                                        eliminando && styles.deshabilitado,
+                                    ]}
+                                    onPress={confirmarEliminar}
+                                    disabled={eliminando}
+                                    activeOpacity={0.8}
+                                >
+                                    {eliminando ? (
+                                        <ActivityIndicator color="#FFFFFF" />
+                                    ) : (
+                                        <Text style={styles.modalEliminarTexto}>
+                                            Sí, eliminar
+                                        </Text>
+                                    )}
+                                </TouchableOpacity>
+                            </View>
+                        </ScrollView>
                     </View>
                 </View>
             </Modal>
@@ -608,13 +795,22 @@ const createStyles = (c: Theme) => {
         width: "100%",
         alignSelf: "center",
     },
+    contenidoCompacto: {
+        padding: 16,
+        paddingBottom: 32,
+    },
     encabezado: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "flex-end",
-        flexWrap: "wrap",
-        marginBottom: 25,
-        gap: 20,
+        marginBottom: 28,
+        gap: 24,
+    },
+    encabezadoCompacto: {
+        flexDirection: "column",
+        alignItems: "stretch",
+        marginBottom: 22,
+        gap: 14,
     },
 
     encabezadoTexto: {
@@ -626,6 +822,10 @@ const createStyles = (c: Theme) => {
         fontWeight: "900",
         color: c.text,
         letterSpacing: -0.7,
+    },
+    tituloCompacto: {
+        fontSize: 27,
+        letterSpacing: -0.4,
     },
 
     subtitulo: {
@@ -643,6 +843,10 @@ const createStyles = (c: Theme) => {
         alignItems: "center",
         justifyContent: "center",
     },
+    botonPrincipalCompacto: {
+        width: "100%",
+        minHeight: 50,
+    },
 
     botonPrincipalTexto: {
         color: isDark ? "#121212" : "#FFFFFF",
@@ -651,52 +855,116 @@ const createStyles = (c: Theme) => {
     },
     
     lista: {
+        width: "100%",
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "stretch",
+        alignContent: "flex-start",
         gap: 14,
         marginTop: 4,
     },
 
     tarjeta: {
+        minWidth: 0,
         backgroundColor: c.card,
         borderRadius: 18,
         padding: 20,
         marginBottom: 0,
         borderWidth: 1,
         borderColor: c.border,
+        minHeight: 224,
+        justifyContent: "space-between",
+        gap: 14,
         ...sombra({ color: "#173F3A", x: 0, y: 3, opacity: 0.04, radius: 9, elevation: 2 }),
+    },
+    tarjetaPrincipal: {
+        flexGrow: 1,
+        gap: 14,
+    },
+    tarjetaAcciones: {
+        flexShrink: 0,
+    },
+    tarjetaEncabezado: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14,
+        minHeight: 48,
     },
     detalles: {
         flex: 1,
         minWidth: 0,
-        gap: 5,
+        gap: 6,
+    },
+    iconoEspecialidad: {
+        width: 48,
+        height: 48,
+        flexShrink: 0,
+        borderRadius: 14,
+        backgroundColor: isDark ? "rgba(8,191,164,0.14)" : "#EAF5F2",
+        borderWidth: 1,
+        borderColor: isDark ? "rgba(8,191,164,0.25)" : "#D6EBE6",
+        alignItems: "center",
+        justifyContent: "center",
     },
     nombre: {
         color: c.text,
-        fontSize: 16,
+        fontSize: 18,
         fontWeight: "800",
+        lineHeight: 24,
+        flexShrink: 1,
     },
-    metadato: {
+    badgeCodigo: {
+        alignSelf: "flex-start",
+        maxWidth: "100%",
+        backgroundColor: isDark ? "rgba(8,191,164,0.12)" : "#F0F7F5",
+        borderRadius: 8,
+        paddingHorizontal: 9,
+        paddingVertical: 5,
+    },
+    badgeCodigoTexto: {
         color: c.primary,
-        fontSize: 13,
+        fontSize: 10,
+        fontWeight: "700",
+    },
+    descripcionPanel: {
+        paddingHorizontal: 2,
+        paddingTop: 2,
+        gap: 6,
+        minHeight: 58,
+    },
+    descripcionEtiqueta: {
+        color: c.muted,
+        fontSize: 10,
+        fontWeight: "800",
+        letterSpacing: 0.8,
     },
     descripcion: {
         color: c.text,
         fontSize: 13,
         lineHeight: 20,
-        marginBottom: 16,
+    },
+    descripcionVacia: {
+        color: c.muted,
+        fontStyle: "italic",
     },
     acciones: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 10,
+        gap: 8,
+        marginTop: 12,
     },
     
     botonEditar: {
         flex: 1,
-        minWidth: 110,
-        minHeight: 42,
-        paddingHorizontal: 15,
-        borderRadius: 11,
+        minWidth: 100,
+        minHeight: 44,
+        paddingHorizontal: 10,
+        borderRadius: 12,
         backgroundColor: isDark ? "rgba(8,191,164,0.18)" : "#E5F4F0",
+        borderWidth: 1,
+        borderColor: isDark ? "rgba(8,191,164,0.25)" : "#D6EBE6",
+        flexDirection: "row",
+        gap: 7,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -709,11 +977,15 @@ const createStyles = (c: Theme) => {
 
     botonEliminar: {
         flex: 1,
-        minWidth: 110,
-        minHeight: 42,
-        paddingHorizontal: 15,
-        borderRadius: 11,
-        backgroundColor: "#FCEDEC",
+        minWidth: 100,
+        minHeight: 44,
+        paddingHorizontal: 10,
+        borderRadius: 12,
+        backgroundColor: isDark ? "rgba(180,35,24,0.14)" : "#FFF5F3",
+        borderWidth: 1,
+        borderColor: isDark ? "rgba(180,35,24,0.3)" : "#F2DAD6",
+        flexDirection: "row",
+        gap: 7,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -779,33 +1051,87 @@ const createStyles = (c: Theme) => {
         alignItems: "center",
         padding: 20,
     },
+    keyboardAvoiding: {
+        flex: 1,
+    },
+    fondoModalCompacto: {
+        padding: 12,
+    },
 
     modal: {
         width: "100%",
-        maxWidth: 500,
+        maxWidth: 560,
+        maxHeight: "90%",
         backgroundColor: c.card,
-        borderRadius: 24,
-        padding: 26,
+        borderRadius: 22,
+        padding: 24,
         borderWidth: 1,
         borderColor: c.border,
     },
+    modalCompacto: {
+        borderRadius: 18,
+        padding: 16,
+    },
+    modalScroll: {
+        width: "100%",
+        flexShrink: 1,
+    },
+
+    formularioContenido: {
+        paddingBottom: 2,
+    },
 
     modalTitulo: {
-        fontSize: 24,
+        fontSize: 22,
         fontWeight: "900",
         color: c.text,
-        marginBottom: 14,
+        marginBottom: 6,
+    },
+
+    formularioAyuda: {
+        color: c.muted,
+        fontSize: 13,
+        lineHeight: 19,
+        marginBottom: 8,
+    },
+
+    formularioCampos: {
+        flexDirection: "column",
+        gap: 4,
+    },
+    formularioCamposAmplio: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        flexWrap: "wrap",
+        gap: 12,
+    },
+
+    campoNombre: {
+        flexGrow: 2,
+        flexBasis: 220,
+        minWidth: 180,
+    },
+
+    campoCodigo: {
+        flexGrow: 1,
+        flexBasis: 140,
+        minWidth: 130,
+    },
+
+    campoCompleto: {
+        width: "100%",
     },
 
     etiqueta: {
         color: c.text,
         fontSize: 12,
         fontWeight: "800",
-        marginTop: 12,
-        marginBottom: 8,
+        marginTop: 10,
+        marginBottom: 6,
     },
 
     input: {
+        width: "100%",
         minHeight: 48,
         borderWidth: 1,
         borderColor: c.border,
@@ -818,28 +1144,40 @@ const createStyles = (c: Theme) => {
     },
 
     inputMultilinea: {
-        minHeight: 90,
+        minHeight: 108,
         textAlignVertical: "top",
+    },
+
+    botonGuardarFormulario: {
+        width: "100%",
     },
 
     botonesModal: {
         flexDirection: "row",
         justifyContent: "flex-end",
-        flexWrap: "wrap",
+        gap: 12,
+        marginTop: 24,
+    },
+    botonesModalCompacto: {
+        flexDirection: "column-reverse",
+        alignItems: "stretch",
         gap: 10,
-        marginTop: 26,
     },
 
     botonCancelar: {
-        minHeight: 46,
+        width: "100%",
+        minHeight: 48,
         paddingHorizontal: 18,
-        paddingVertical: 12,
+        paddingVertical: 13,
         borderRadius: 12,
         borderWidth: 1,
         borderColor: c.border,
         backgroundColor: isDark ? "#2D3748" : "#EDF3F1",
         alignItems: "center",
         justifyContent: "center",
+    },
+    botonFormularioAmplio: {
+        width: 150,
     },
 
     botonCancelarTexto: {
@@ -884,55 +1222,9 @@ const createStyles = (c: Theme) => {
         marginBottom: 5,
     },
 
-    tarjetaEncabezado: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 13,
-        marginBottom: 16,
-    },
-
-    iconoEspecialidad: {
-        width: 52,
-        height: 52,
-        borderRadius: 17,
-        backgroundColor: "#E0F2EE",
-        alignItems: "center",
-        justifyContent: "center",
-    },
-
-    iconoEspecialidadTexto: {
-        color: c.primary,
-        fontSize: 25,
-        fontWeight: "800",
-    },
-
-    badgeCodigo: {
-        alignSelf: "flex-start",
-        backgroundColor: "#E2F4F0",
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 20,
-        marginTop: 3,
-    },
-
-    badgeCodigoTexto: {
-        color: c.primary,
-        fontSize: 10,
-        fontWeight: "800",
-    },
-
-    
-    descripcionVacia: {
-        color: "#84958F",
-        fontSize: 12,
-        fontStyle: "italic",
-        marginBottom: 16,
-    },
-
     divisorTarjeta: {
         height: 1,
-        backgroundColor: "#EDF2F0",
-        marginBottom: 15,
+        backgroundColor: c.border,
     },
 
     modalOverlay: {
@@ -944,14 +1236,24 @@ const createStyles = (c: Theme) => {
     },
     modalCard: {
         width: "100%",
-        maxWidth: 500,
+        maxWidth: 480,
+        maxHeight: "90%",
         backgroundColor: c.card,
-        borderRadius: 24,
-        padding: 26,
+        borderRadius: 20,
+        padding: 20,
         borderWidth: 1,
         borderColor: c.border,
-        alignItems: "center",
+        alignItems: "stretch",
         ...sombra({ color: "#173F3A", x: 0, y: 12, opacity: 0.18, radius: 24, elevation: 12 }),
+    },
+
+    confirmacionScroll: {
+        width: "100%",
+        flexShrink: 1,
+    },
+    confirmacionContenido: {
+        alignItems: "center",
+        paddingBottom: 2,
     },
 
     modalIcon: {
@@ -973,6 +1275,7 @@ const createStyles = (c: Theme) => {
     },
 
     modalTitle: {
+        width: "100%",
         color: c.text,
         fontSize: 22,
         fontWeight: "800",
@@ -981,6 +1284,7 @@ const createStyles = (c: Theme) => {
     },
 
     modalMessage: {
+        width: "100%",
         color: "#647570",
         fontSize: 14,
         lineHeight: 22,
@@ -1058,12 +1362,17 @@ const createStyles = (c: Theme) => {
     botonesEliminarModal: {
         width: "100%",
         flexDirection: "row",
-        gap: 10,
+        gap: 12,
         marginTop: 22,
+    },
+    botonesEliminarCompacto: {
+        flexDirection: "column-reverse",
+        alignItems: "stretch",
     },
 
     modalCancelar: {
-        flex: 1,
+        flexGrow: 1,
+        minHeight: 48,
         backgroundColor: c.card,
         borderWidth: 1,
         borderColor: c.border,
@@ -1080,12 +1389,16 @@ const createStyles = (c: Theme) => {
     },
 
     modalEliminarBoton: {
-        flex: 1,
+        flexGrow: 1,
+        minHeight: 48,
         backgroundColor: "#B42318",
         borderRadius: 12,
         paddingVertical: 14,
         alignItems: "center",
         justifyContent: "center",
+    },
+    botonEliminarModalAmplio: {
+        flexBasis: 0,
     },
 
     modalEliminarTexto: {

@@ -18,46 +18,52 @@ export default function ExpedienteVista({
   exp,
   accionesAlergias,
   accionesAntecedentes,
-  accionesConsultas,
   accionesNotas,
   onQuitarAlergia,
 }: {
   exp: Expediente;
   accionesAlergias?: ReactNode;
   accionesAntecedentes?: ReactNode;
-  accionesConsultas?: ReactNode;
   accionesNotas?: ReactNode;
   onQuitarAlergia?: (alergiaPacienteId: number) => void;
 }) {
   const c = useTheme();
-  const isDark = c.mode === "dark";
   const s = useMemo(() => createStyles(c), [c]);
   const p = exp.paciente;
   const d = exp.datos_clinicos;
+  const datosPaciente: { etiqueta: string; valor: string }[] = [
+    { etiqueta: "Género", valor: p.genero ?? "—" },
+    { etiqueta: "Fecha de nacimiento", valor: soloFecha(p.fecha_nacimiento) },
+    { etiqueta: "Teléfono", valor: p.telefono ?? "No registrado" },
+    { etiqueta: "Tipo de sangre", valor: d.tipo_sangre ?? "No registrado" },
+  ];
+
+  if (d.nombre_contacto_emergencia) {
+    datosPaciente.push({
+      etiqueta: "Contacto de emergencia",
+      valor: `${d.nombre_contacto_emergencia} ${d.telefono_contacto_emergencia ?? ""}`.trim(),
+    });
+  }
 
   return (
-    <>
-      <Tarjeta
-        style={{ gap: 4, borderLeftWidth: 4, borderLeftColor: "#247F76" }}
-      >
+    <View style={s.contenido}>
+      <Tarjeta style={s.tarjetaPaciente}>
         <View style={s.headerRow}>
           <View style={s.iconCircle}>
             <Ionicons name="person" size={20} color="#247F76" />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={s.nombreContenido}>
             <Text style={s.nombre}>{p.nombre_completo ?? "Paciente"}</Text>
-            <Text style={s.sub}>
-              {p.genero ?? "—"} · Nac. {soloFecha(p.fecha_nacimiento)} ·{" "}
-              {p.telefono ?? "sin teléfono"}
-            </Text>
           </View>
         </View>
-        <Text style={s.sub}>
-          Tipo de sangre: {d.tipo_sangre ?? "no registrado"}
-          {d.nombre_contacto_emergencia
-            ? ` · Contacto: ${d.nombre_contacto_emergencia} ${d.telefono_contacto_emergencia ?? ""}`
-            : ""}
-        </Text>
+        <View style={s.datosPaciente}>
+          {datosPaciente.map((dato) => (
+            <View key={dato.etiqueta} style={s.datoPaciente}>
+              <Text style={s.datoEtiqueta}>{dato.etiqueta}</Text>
+              <Text style={s.datoValor}>{dato.valor}</Text>
+            </View>
+          ))}
+        </View>
       </Tarjeta>
 
       <Seccion
@@ -135,7 +141,6 @@ export default function ExpedienteVista({
         icono="medkit"
         color="#1E3A8A"
         bg="#EFF6FF"
-        acciones={accionesConsultas}
       >
         {exp.consultas.length === 0 ? (
           <Text style={s.vacio}>Aún no hay consultas registradas.</Text>
@@ -320,7 +325,7 @@ export default function ExpedienteVista({
           ))}
         </Seccion>
       )}
-    </>
+    </View>
   );
 }
 
@@ -342,12 +347,19 @@ function Seccion({
   const c = useTheme();
   const styles = useMemo(() => createStyles(c), [c]);
   return (
-    <Tarjeta style={{ gap: 6, borderTopWidth: 3, borderTopColor: color }}>
+    <Tarjeta
+      style={{
+        gap: 10,
+        borderLeftWidth: 3,
+        borderLeftColor: color,
+        padding: 18,
+      }}
+    >
       <View style={styles.fila}>
         <View style={[styles.sectionIcon, { backgroundColor: bg }]}>
           <Ionicons name={icono} size={16} color={color} />
         </View>
-        <Text style={[styles.titulo, { flex: 1, color }]}>{titulo}</Text>
+        <Text style={[styles.titulo, { flex: 1, minWidth: 0 }]}>{titulo}</Text>
         {acciones}
       </View>
       {children}
@@ -358,11 +370,28 @@ function Seccion({
 const createStyles = (c: Theme) => {
   const isDark = c.mode === "dark";
   return StyleSheet.create({
-    nombre: { fontSize: 18, fontWeight: "800", color: c.text },
+    contenido: {
+      width: "100%",
+      maxWidth: 920,
+      alignSelf: "center",
+    },
+    tarjetaPaciente: {
+      gap: 14,
+      padding: 18,
+      borderLeftWidth: 4,
+      borderLeftColor: c.primary,
+    },
+    nombre: {
+      fontSize: 20,
+      lineHeight: 26,
+      fontWeight: "800",
+      color: c.text,
+      flexShrink: 1,
+    },
     titulo: { fontSize: 15, fontWeight: "800", color: c.text },
-    item: { fontSize: 14, fontWeight: "700", color: c.text },
-    sub: { fontSize: 13, color: c.muted },
-    meta: { fontSize: 11.5, color: c.muted, marginTop: 2 },
+    item: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: c.text },
+    sub: { fontSize: 13, lineHeight: 19, color: c.muted },
+    meta: { fontSize: 11.5, lineHeight: 16, color: c.muted, marginTop: 3 },
     vacio: { fontSize: 13, color: c.muted },
     fila: {
       flexDirection: "row",
@@ -370,32 +399,70 @@ const createStyles = (c: Theme) => {
       gap: 8,
       flexWrap: "wrap",
     },
-    bloque: { paddingTop: 6, marginTop: 6 },
+    bloque: {
+      paddingTop: 10,
+      marginTop: 4,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+    },
     blockBorder: { borderLeftWidth: 3, paddingLeft: 10 },
     headerRow: {
       flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      marginBottom: 6,
+      alignItems: "flex-start",
+      gap: 12,
+    },
+    nombreContenido: {
+      flex: 1,
+      minWidth: 0,
+      justifyContent: "center",
+      minHeight: 44,
+    },
+    datosPaciente: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      columnGap: 16,
+      rowGap: 12,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+    },
+    datoPaciente: {
+      flexGrow: 1,
+      flexBasis: 150,
+      minWidth: 120,
+    },
+    datoEtiqueta: {
+      fontSize: 11,
+      fontWeight: "700",
+      color: c.muted,
+      marginBottom: 3,
+      textTransform: "uppercase",
+      letterSpacing: 0.4,
+    },
+    datoValor: {
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: "600",
+      color: c.text,
     },
     iconCircle: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+      width: 44,
+      height: 44,
+      borderRadius: 13,
       backgroundColor: isDark ? "rgba(8,191,164,0.18)" : "#E7F5F2",
       alignItems: "center",
       justifyContent: "center",
     },
     sectionIcon: {
-      width: 30,
-      height: 30,
-      borderRadius: 15,
+      width: 34,
+      height: 34,
+      borderRadius: 10,
       alignItems: "center",
       justifyContent: "center",
     },
     medItem: {
       backgroundColor: isDark ? "#1E2631" : "#F9FBFA",
-      borderRadius: 8,
+      borderRadius: 10,
       padding: 10,
       marginTop: 6,
       borderLeftWidth: 3,

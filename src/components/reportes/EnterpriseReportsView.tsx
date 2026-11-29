@@ -148,7 +148,10 @@ export function EnterpriseReportsView() {
   const metricasGenerales = datos?.tipo === "general" ? datos.resumen_general : null;
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: c.bg }]} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: c.bg }]}
+      contentContainerStyle={styles.content}
+    >
       {/* Encabezado Principal */}
       <View style={styles.header}>
         <Text style={[styles.titulo, { color: c.text }]}>Reportes</Text>
@@ -158,7 +161,7 @@ export function EnterpriseReportsView() {
       </View>
 
       {/* Selector de Módulos (Tabs) */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabsContainer}>
+      <View style={styles.tabsContainer}>
         {TABS.map((t) => {
           const activo = t.valor === tipo;
           return (
@@ -169,13 +172,15 @@ export function EnterpriseReportsView() {
                 styles.tabBtn,
                 { backgroundColor: activo ? c.primary : c.card, borderColor: activo ? c.primary : c.border },
               ]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activo }}
             >
               <Ionicons name={t.icono} size={16} color={activo ? "#FFFFFF" : c.muted} style={{ marginRight: 6 }} />
               <Text style={[styles.tabTexto, { color: activo ? "#FFFFFF" : c.text }]}>{t.etiqueta}</Text>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       {/* PANEL 1: OBSERVACIONES Y RESUMEN DE LA CLÍNICA */}
       <View style={[styles.cardIA, { backgroundColor: isDark ? "#0A2926" : "#F0FDFA", borderColor: "#99F6E4" }]}>
@@ -225,7 +230,7 @@ export function EnterpriseReportsView() {
 
                 return (
                   <View key={i} style={[styles.alertaCard, { backgroundColor: c.card, borderColor: c.border }]}>
-                    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                    <View style={styles.alertaMeta}>
                       <View style={[styles.alertaBadge, { backgroundColor: bgBadge }]}>
                         <Text style={[styles.alertaBadgeTexto, { color: colorBadge }]}>{etiquetaPrio}</Text>
                       </View>
@@ -249,8 +254,8 @@ export function EnterpriseReportsView() {
                 <View style={styles.recIcon}>
                   <Ionicons name="medical-outline" size={17} color="#0D9488" />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <View style={styles.recBody}>
+                  <View style={styles.recTituloFila}>
                     <Text style={[styles.recTitulo, { color: c.text }]}>{r.titulo}</Text>
                     <View style={styles.areaTag}><Text style={styles.areaTagTexto}>{r.area}</Text></View>
                   </View>
@@ -319,7 +324,7 @@ export function EnterpriseReportsView() {
             )}
           </Pressable>
 
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={styles.descargasFila}>
             <Pressable
               style={[styles.btnDescargaPrem, { borderColor: "#DC2626" }]}
               onPress={() => descargar("pdf")}
@@ -368,7 +373,7 @@ export function EnterpriseReportsView() {
               return (
                 <View key={i} style={[styles.compCard, { backgroundColor: c.card, borderColor: c.border }]}>
                   <Text style={[styles.compIndicador, { color: c.muted }]}>{comp.indicador}</Text>
-                  <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, marginVertical: 4 }}>
+                  <View style={styles.compValoresFila}>
                     <Text style={[styles.compValorActual, { color: c.text }]}>
                       {comp.valor_actual} {comp.unidad}
                     </Text>
@@ -403,15 +408,15 @@ export function EnterpriseReportsView() {
                 <Text style={[styles.moduloCardTitulo, { color: c.text }]}>Citas Médicas</Text>
               </View>
               <View style={styles.moduloKpiFila}>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: c.text }]}>{metricasGenerales.total_citas}</Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>Total de citas</Text>
                 </View>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: "#10B981" }]}>{metricasGenerales.citas_atendidas}</Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>Atendidas</Text>
                 </View>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: "#EF4444" }]}>{metricasGenerales.citas_canceladas}</Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>Canceladas</Text>
                 </View>
@@ -425,11 +430,11 @@ export function EnterpriseReportsView() {
                 <Text style={[styles.moduloCardTitulo, { color: c.text }]}>Consultorios y Salas</Text>
               </View>
               <View style={styles.moduloKpiFila}>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: c.text }]}>{metricasGenerales.total_salas}</Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>Consultorios</Text>
                 </View>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: "#0D9488" }]}>{metricasGenerales.horas_ocupadas_totales} h</Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>Horas ocupadas</Text>
                 </View>
@@ -443,13 +448,13 @@ export function EnterpriseReportsView() {
                 <Text style={[styles.moduloCardTitulo, { color: c.text }]}>Tiempos en Recepción</Text>
               </View>
               <View style={styles.moduloKpiFila}>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: metricasGenerales.espera_promedio_minutos > 20 ? "#EF4444" : "#10B981" }]}>
                     {metricasGenerales.espera_promedio_minutos} min
                   </Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>Espera promedio</Text>
                 </View>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: c.text }]}>{metricasGenerales.total_atenciones_espera}</Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>Pacientes en turno</Text>
                 </View>
@@ -463,13 +468,13 @@ export function EnterpriseReportsView() {
                 <Text style={[styles.moduloCardTitulo, { color: c.text }]}>Farmacia e Inventario</Text>
               </View>
               <View style={styles.moduloKpiFila}>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: metricasGenerales.total_medicamentos_stock_bajo > 0 ? "#EF4444" : "#10B981" }]}>
                     {metricasGenerales.total_medicamentos_stock_bajo}
                   </Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>En existencias bajas</Text>
                 </View>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: "#10B981" }]}>
                     {metricasGenerales.total_medicamentos_stock_bajo === 0 ? "Abastecido" : "Revisar"}
                   </Text>
@@ -485,11 +490,11 @@ export function EnterpriseReportsView() {
                 <Text style={[styles.moduloCardTitulo, { color: c.text }]}>Recetas Médicas</Text>
               </View>
               <View style={styles.moduloKpiFila}>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: c.text }]}>{metricasGenerales.total_recetas}</Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>Recetas emitidas</Text>
                 </View>
-                <View>
+                <View style={styles.moduloKpiItem}>
                   <Text style={[styles.moduloKpiNum, { color: c.text }]}>{metricasGenerales.detalle_doctores?.length || 0}</Text>
                   <Text style={[styles.moduloKpiLabel, { color: c.muted }]}>Médicos recetando</Text>
                 </View>
@@ -502,7 +507,7 @@ export function EnterpriseReportsView() {
       {/* ASISTENTE PARA PREGUNTAS DE LA CLÍNICA */}
       <View style={[styles.consultorCard, { backgroundColor: c.card, borderColor: c.border }]}>
         <View style={styles.consultorHeader}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View style={styles.consultorTitleRow}>
             <Ionicons name="help-circle-outline" size={20} color="#0D9488" />
             <Text style={[styles.consultorTitulo, { color: c.text }]}>Preguntas sobre la clínica</Text>
           </View>
@@ -549,7 +554,7 @@ export function EnterpriseReportsView() {
 
         {!!respuestaIA && (
           <View style={[styles.globoRespuesta, { backgroundColor: isDark ? "rgba(13,148,136,0.15)" : "#E6FFFA", borderColor: "#99F6E4" }]}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
+            <View style={styles.globoHeader}>
               <Ionicons name="information-circle" size={15} color="#0D9488" />
               <Text style={styles.globoEmisor}>RESPUESTA PARA EL EQUIPO MÉDICO</Text>
             </View>
@@ -570,7 +575,14 @@ export function EnterpriseReportsView() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 18, paddingBottom: 50 },
+  content: {
+    width: "100%",
+    maxWidth: 1360,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 50,
+  },
   header: { marginBottom: 16 },
   badgeEmpresarial: {
     alignSelf: "flex-start",
@@ -592,9 +604,17 @@ const styles = StyleSheet.create({
   },
   titulo: { fontSize: 24, fontWeight: "800", letterSpacing: -0.4 },
   subtitulo: { fontSize: 13, marginTop: 4, lineHeight: 18 },
-  tabsScroll: { marginBottom: 16 },
-  tabsContainer: { gap: 8 },
+  tabsContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 16,
+  },
   tabBtn: {
+    flexGrow: 1,
+    flexBasis: 170,
+    minWidth: 140,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
@@ -602,22 +622,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
   },
-  tabTexto: { fontSize: 13, fontWeight: "700" },
+  tabTexto: { flexShrink: 1, fontSize: 13, fontWeight: "700", lineHeight: 17 },
   cardIA: {
     borderRadius: 18,
     borderWidth: 1.5,
-    padding: 18,
+    padding: 16,
     marginBottom: 16,
   },
   cardIAHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
+    gap: 10,
     marginBottom: 14,
   },
-  iaTag: { flexDirection: "row", alignItems: "center", gap: 6 },
+  iaTag: { flexDirection: "row", alignItems: "center", gap: 6, flexGrow: 1 },
   iaTagTexto: { fontSize: 11, fontWeight: "800", color: "#0F766E", letterSpacing: 0.5 },
-  btnRegenerar: { flexDirection: "row", alignItems: "center" },
+  btnRegenerar: { flexDirection: "row", alignItems: "center", minHeight: 36 },
   btnRegenerarTexto: { fontSize: 11.5, fontWeight: "700", color: "#0F766E" },
   scoreRow: {
     flexDirection: "row",
@@ -644,7 +666,8 @@ const styles = StyleSheet.create({
   alertasGrid: { marginBottom: 14 },
   alertasFila: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   alertaCard: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 210,
     minWidth: 160,
     borderRadius: 12,
     borderWidth: 1,
@@ -653,6 +676,14 @@ const styles = StyleSheet.create({
   alertaBadge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   alertaBadgeTexto: { fontSize: 9.5, fontWeight: "800" },
   alertaMetrica: { fontSize: 11.5, fontWeight: "800" },
+  alertaMeta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 6,
+    marginBottom: 6,
+  },
   alertaTitulo: { fontSize: 13, fontWeight: "700", marginBottom: 4 },
   alertaDesc: { fontSize: 11.5, lineHeight: 16 },
   recsBox: { gap: 8 },
@@ -663,8 +694,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     gap: 10,
+    flexWrap: "wrap",
   },
   recIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(13,148,136,0.12)", alignItems: "center", justifyContent: "center" },
+  recBody: { flex: 1, minWidth: 0 },
+  recTituloFila: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
   recTitulo: { fontSize: 13, fontWeight: "800" },
   areaTag: { backgroundColor: "rgba(0,0,0,0.06)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
   areaTagTexto: { fontSize: 9.5, fontWeight: "700" },
@@ -674,46 +708,51 @@ const styles = StyleSheet.create({
   filtrosRapidosRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
   chipFiltro: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, backgroundColor: "rgba(0,0,0,0.02)" },
   chipTexto: { fontSize: 11.5, fontWeight: "600" },
-  inputsFila: { flexDirection: "row", gap: 10, marginBottom: 12 },
-  inputCol: { flex: 1 },
+  inputsFila: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 12 },
+  inputCol: { flexGrow: 1, flexBasis: 180, minWidth: 145 },
   labelInput: { fontSize: 11, fontWeight: "700", marginBottom: 4 },
   inputBox: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 12.5 },
-  accionesExportRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 },
-  btnFiltrar: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
+  accionesExportRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-start", alignItems: "flex-start", gap: 10 },
+  descargasFila: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  btnFiltrar: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 40, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
   btnFiltrarTexto: { color: "#FFFFFF", fontSize: 12.5, fontWeight: "700" },
-  btnDescargaPrem: { flexDirection: "row", alignItems: "center", borderWidth: 1, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 },
+  btnDescargaPrem: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 40, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 },
   btnDescargaPremTexto: { fontSize: 12, fontWeight: "700" },
   seccionTitulo: { fontSize: 15, fontWeight: "800", letterSpacing: -0.2 },
   comparativaSection: { marginBottom: 16 },
   comparativaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  compCard: { flex: 1, minWidth: 160, borderRadius: 12, borderWidth: 1, padding: 12 },
+  compCard: { flexGrow: 1, flexBasis: 220, minWidth: 160, borderRadius: 12, borderWidth: 1, padding: 12 },
   compIndicador: { fontSize: 11.5, fontWeight: "700" },
   compValorActual: { fontSize: 18, fontWeight: "900" },
   compValorAnt: { fontSize: 11 },
+  compValoresFila: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 6, marginVertical: 4 },
   trendBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   trendTexto: { fontSize: 10.5, fontWeight: "800" },
   modulosSection: { marginBottom: 16 },
   modulosGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  moduloCard: { flex: 1, minWidth: 200, borderRadius: 12, borderWidth: 1, padding: 14 },
+  moduloCard: { flexGrow: 1, flexBasis: 240, minWidth: 200, borderRadius: 12, borderWidth: 1, padding: 14 },
   moduloCardHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
-  moduloCardTitulo: { fontSize: 13.5, fontWeight: "800" },
-  moduloKpiFila: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+  moduloCardTitulo: { flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: "800" },
+  moduloKpiFila: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  moduloKpiItem: { flexGrow: 1, flexBasis: 80, minWidth: 75 },
   moduloKpiNum: { fontSize: 17, fontWeight: "900" },
   moduloKpiLabel: { fontSize: 10.5, marginTop: 2 },
   consultorCard: { borderRadius: 14, borderWidth: 1, padding: 16, marginBottom: 16 },
-  consultorHeader: { marginBottom: 12 },
+  consultorHeader: { gap: 4, marginBottom: 12 },
+  consultorTitleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   consultorTitulo: { fontSize: 14.5, fontWeight: "800" },
   consultorSub: { fontSize: 12, marginTop: 2 },
   sugerenciasRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 12 },
   chipSug: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, backgroundColor: "rgba(0,0,0,0.02)" },
   chipSugTexto: { fontSize: 11, fontWeight: "600" },
   inputConsultaRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-  inputConsulta: { flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13 },
+  inputConsulta: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13 },
   btnEnviarConsulta: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   errorConsultorTexto: { color: "#DC2626", fontSize: 11.5, marginTop: 6 },
   globoRespuesta: { borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 12 },
+  globoHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 4 },
   globoEmisor: { fontSize: 10, fontWeight: "800", color: "#0F766E", letterSpacing: 0.5 },
   globoTexto: { fontSize: 13, lineHeight: 18, marginTop: 2 },
-  errorBox: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: "rgba(220,38,38,0.1)", borderRadius: 10, marginTop: 10 },
-  errorTexto: { color: "#DC2626", fontSize: 12.5, fontWeight: "600" },
+  errorBox: { flexDirection: "row", alignItems: "flex-start", padding: 12, backgroundColor: "rgba(220,38,38,0.1)", borderRadius: 10, marginTop: 10 },
+  errorTexto: { flex: 1, minWidth: 0, color: "#DC2626", fontSize: 12.5, fontWeight: "600" },
 });

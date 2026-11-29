@@ -26,11 +26,19 @@ function limpiar(params: Record<string, string | number | undefined | null>) {
 
 /** Extrae un mensaje legible de un error de axios / FastAPI. */
 export function mensajeError(err: any, porDefecto = "Ocurrió un error inesperado."): string {
+  const traducir = (mensaje: string) =>
+    /datetimes? provided to dates? should have zero time/i.test(mensaje)
+      ? "La fecha debe incluir solo el día, sin hora."
+      : mensaje;
   const detail = err?.response?.data?.detail;
-  if (typeof detail === "string") return detail;
+  if (typeof detail === "string") return traducir(detail);
   if (Array.isArray(detail) && detail.length > 0) {
     return detail
-      .map((d: any) => (d?.msg ? String(d.msg).replace(/^Value error, /, "") : ""))
+      .map((d: any) =>
+        d?.msg
+          ? traducir(String(d.msg).replace(/^Value error, /, ""))
+          : "",
+      )
       .filter(Boolean)
       .join(" · ");
   }
