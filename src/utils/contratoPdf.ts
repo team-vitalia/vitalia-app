@@ -79,8 +79,8 @@ export function generarHtmlContrato(
   body {
     font-family: Arial, Helvetica, sans-serif;
     color: #52645F;
-    font-size: 11px;
-    line-height: 1.65;
+    font-size: 11pt;
+    line-height: 1.55;
     background: #FFFFFF;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -160,7 +160,8 @@ export function generarHtmlContrato(
   /* TÍTULOS */
   h2 {
     text-align: center;
-    font-size: 17px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16pt;
     line-height: 1.5;
     color: #263F3B;
     margin: 0 0 18px;
@@ -170,21 +171,27 @@ export function generarHtmlContrato(
 
   h3 {
     color: #247F76;
-    font-size: 12px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12pt;
     margin-top: 24px;
     margin-bottom: 13px;
     padding-bottom: 7px;
     border-bottom: 1px solid #DCE8E5;
     break-after: avoid;
     page-break-after: avoid;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   /* INTRODUCCIÓN */
   .introduccion {
     text-align: justify;
     margin: 0 0 10px;
-    break-inside: auto;
-    page-break-inside: auto;
+    font-size: 11pt;
+    line-height: 1.55;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
   }
 
   /* CAMPOS */
@@ -197,14 +204,16 @@ export function generarHtmlContrato(
   .etiqueta {
     display: block;
     color: #81918D;
-    font-size: 9px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9pt;
     font-weight: bold;
     margin-bottom: 4px;
   }
 
   .valor {
     color: #304C46;
-    font-size: 12px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11pt;
     font-weight: bold;
     overflow-wrap: break-word;
   }
@@ -235,7 +244,7 @@ export function generarHtmlContrato(
   }
 
   .nota {
-    font-size: 9px;
+    font-size: 9pt;
     color: #71827D;
     margin-bottom: 0;
   }
@@ -243,11 +252,13 @@ export function generarHtmlContrato(
   /* ESTADO */
   .estado {
     display: inline-block;
-    background: #EAF5F2;
-    border: 1px solid #CFE5DF;
-    border-radius: 6px;
-    padding: 5px 12px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
     color: #247F76;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11pt;
     font-weight: bold;
     break-inside: avoid;
     page-break-inside: avoid;
@@ -255,10 +266,15 @@ export function generarHtmlContrato(
 
   /* CLÁUSULAS */
   .clausula {
+    display: block;
     text-align: justify;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11pt;
+    line-height: 1.55;
     margin: 0 0 13px;
-    break-inside: auto;
-    page-break-inside: auto;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
     overflow: visible;
     orphans: 2;
     widows: 2;
@@ -308,8 +324,8 @@ export function generarHtmlContrato(
 
     .clausula,
     .introduccion {
-      break-inside: auto;
-      page-break-inside: auto;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
   }
 </style>
@@ -503,6 +519,181 @@ export function generarHtmlContrato(
     partes correspondientes. La visualización o descarga del documento
     en formato PDF no sustituye la firma física ni acredita, por sí sola,
     la formalización del contrato.
+  </p>
+
+  <h3>V. CALIDAD Y PRESTACIÓN DE LOS SERVICIOS</h3>
+
+  <p class="clausula">
+    <strong>PRIMERA. CALIDAD DE LA ATENCIÓN.</strong>
+    Los servicios profesionales deberán proporcionarse con calidad,
+    responsabilidad, respeto y diligencia, procurando en todo momento
+    el bienestar de los pacientes y el cumplimiento de las buenas
+    prácticas médicas aplicables.
+  </p>
+
+  <p class="clausula">
+    <strong>SEGUNDA. TRATO A LOS PACIENTES.</strong>
+    El profesional médico deberá mantener una relación respetuosa y ética
+    con los pacientes, garantizando un trato digno, sin discriminación y
+    respetando sus derechos durante la prestación de los servicios.
+  </p>
+
+  <p class="clausula">
+    <strong>TERCERA. CONTINUIDAD DE LOS SERVICIOS.</strong>
+    Las actividades profesionales deberán desarrollarse procurando la
+    continuidad y adecuada organización de la atención médica, de acuerdo
+    con las condiciones operativas establecidas por la parte contratante.
+  </p>
+
+  <p class="clausula">
+    <strong>CUARTA. CALIDAD EN LOS PROCEDIMIENTOS.</strong>
+    El profesional deberá procurar que las actividades realizadas se
+    desarrollen bajo criterios de calidad, seguridad y responsabilidad,
+    atendiendo los procedimientos aplicables a su práctica profesional.
+  </p>
+
+  <p class="clausula">
+    <strong>QUINTA. COMUNICACIÓN PROFESIONAL.</strong>
+    La comunicación relacionada con la atención médica deberá ser clara,
+    respetuosa y oportuna, procurando que la información relevante para
+    el seguimiento de los pacientes sea transmitida conforme a los
+    procedimientos establecidos.
+  </p>
+
+  <h3>VI. ÉTICA Y RESPONSABILIDAD PROFESIONAL</h3>
+
+  <p class="clausula">
+    <strong>PRIMERA. CONDUCTA PROFESIONAL.</strong>
+    El profesional deberá conducirse con honestidad, respeto,
+    responsabilidad y apego a los principios éticos que rigen el ejercicio
+    de la medicina, evitando cualquier conducta que pueda afectar la
+    confianza de los pacientes o la calidad del servicio.
+  </p>
+
+  <p class="clausula">
+    <strong>SEGUNDA. ACTUALIZACIÓN PROFESIONAL.</strong>
+    El profesional procurará mantener actualizados sus conocimientos y
+    habilidades mediante actividades de formación continua, capacitación
+    y actualización relacionadas con su ámbito de ejercicio.
+  </p>
+
+  <p class="clausula">
+    <strong>TERCERA. ALCANCE DE LAS ACTIVIDADES.</strong>
+    Los servicios deberán limitarse a las competencias, conocimientos y
+    autorizaciones profesionales correspondientes, evitando realizar
+    actividades que excedan el ámbito de preparación o autorización del
+    profesional.
+  </p>
+
+  <p class="clausula">
+    <strong>CUARTA. RESPONSABILIDAD EN EL EJERCICIO.</strong>
+    El profesional deberá asumir las responsabilidades inherentes a las
+    actividades que realice, procurando actuar con criterio profesional y
+    observando las disposiciones que regulen su ejercicio.
+  </p>
+
+  <h3>VII. CONFIDENCIALIDAD Y MANEJO DE INFORMACIÓN</h3>
+
+  <p class="clausula">
+    <strong>PRIMERA. RESERVA DE INFORMACIÓN.</strong>
+    Toda información relacionada con los pacientes, procedimientos
+    internos, actividades administrativas y operaciones de la clínica
+    deberá tratarse de manera confidencial, evitando su divulgación a
+    personas no autorizadas.
+  </p>
+
+  <p class="clausula">
+    <strong>SEGUNDA. RESGUARDO DOCUMENTAL.</strong>
+    La documentación generada durante la prestación de los servicios
+    deberá elaborarse, utilizarse y conservarse conforme a los
+    procedimientos institucionales y las disposiciones aplicables.
+  </p>
+
+  <p class="clausula">
+    <strong>TERCERA. USO ADECUADO DE LA INFORMACIÓN.</strong>
+    La información obtenida durante el desarrollo de las actividades
+    profesionales deberá utilizarse exclusivamente para los fines
+    relacionados con la prestación de los servicios, respetando los
+    principios de confidencialidad y protección de datos.
+  </p>
+
+  <p class="clausula">
+    <strong>CUARTA. ACCESO A INFORMACIÓN.</strong>
+    El acceso a expedientes, documentos y sistemas institucionales deberá
+    realizarse únicamente cuando exista autorización para ello y resulte
+    necesario para el cumplimiento de las actividades profesionales
+    correspondientes.
+  </p>
+
+  <h3>VIII. DISPOSICIONES GENERALES</h3>
+
+  <p class="clausula">
+    <strong>PRIMERA. CUMPLIMIENTO NORMATIVO.</strong>
+    Las actividades derivadas de la relación contractual deberán
+    desarrollarse conforme a las disposiciones legales, sanitarias,
+    administrativas y profesionales aplicables al ejercicio de los
+    servicios médicos.
+  </p>
+
+  <p class="clausula">
+    <strong>SEGUNDA. COMUNICACIÓN ENTRE LAS PARTES.</strong>
+    Las partes deberán mantener una comunicación clara y oportuna
+    respecto de las actividades relacionadas con la prestación de los
+    servicios, procurando resolver cualquier situación que pueda afectar
+    su adecuado desarrollo.
+  </p>
+
+  <p class="clausula">
+    <strong>TERCERA. BUENA FE CONTRACTUAL.</strong>
+    Las partes deberán actuar de buena fe, procurando el cumplimiento de
+    los compromisos establecidos y manteniendo una relación profesional
+    basada en la cooperación, el respeto y la responsabilidad.
+  </p>
+
+  <p class="clausula">
+    <strong>CUARTA. SITUACIONES NO PREVISTAS.</strong>
+    Cualquier situación que no se encuentre contemplada deberá ser
+    revisada y acordada por las partes, respetando las disposiciones
+    legales aplicables y las condiciones establecidas en el instrumento
+    contractual definitivo.
+  </p>
+
+  <p class="clausula">
+    <strong>QUINTA. INTERPRETACIÓN DEL DOCUMENTO.</strong>
+    Las disposiciones contenidas en este documento deberán interpretarse
+    de manera conjunta, considerando el objeto de la relación contractual
+    y las condiciones expresamente acordadas por las partes.
+  </p>
+
+  <p class="clausula">
+    <strong>SEXTA. PREVALENCIA DEL CONTRATO DEFINITIVO.</strong>
+    Las condiciones específicas de la relación contractual serán aquellas
+    que hayan sido expresamente acordadas y formalizadas por las partes
+    en el instrumento contractual correspondiente.
+  </p>
+
+  <h3>IX. CONSIDERACIONES FINALES</h3>
+
+  <p class="clausula">
+    El presente documento reúne las condiciones generales y disposiciones
+    relacionadas con la prestación de servicios profesionales médicos
+    dentro del marco de gestión de VITALIA. Su contenido busca
+    proporcionar claridad respecto de las responsabilidades, principios
+    y compromisos que orientan la relación contractual.
+  </p>
+
+  <p class="clausula">
+    Las disposiciones aquí descritas deberán considerarse conjuntamente
+    con las condiciones particulares registradas y con los acuerdos
+    establecidos entre las partes. Cualquier condición específica que
+    requiera mayor precisión deberá incorporarse expresamente al
+    instrumento contractual definitivo.
+  </p>
+
+  <p class="clausula">
+    La administración y seguimiento de la relación contractual deberán
+    realizarse procurando la transparencia, el cumplimiento de las
+    obligaciones y la adecuada prestación de los servicios médicos.
   </p>
 
   <div class="pie">

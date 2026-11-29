@@ -331,6 +331,255 @@ export default function DocumentoContrato({
         del contrato.
         </Text>
 
+        {/* V. CALIDAD Y PRESTACIÓN DE LOS SERVICIOS */}
+        <Text style={styles.seccion}>
+          V. CALIDAD Y PRESTACIÓN DE LOS SERVICIOS
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            PRIMERA. CALIDAD DE LA ATENCIÓN.{" "}
+          </Text>
+          Los servicios profesionales deberán proporcionarse
+          con calidad, responsabilidad, respeto y diligencia,
+          procurando en todo momento el bienestar de los
+          pacientes y el cumplimiento de las buenas prácticas
+          médicas aplicables.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            SEGUNDA. TRATO A LOS PACIENTES.{" "}
+          </Text>
+          El profesional médico deberá mantener una relación
+          respetuosa y ética con los pacientes, garantizando
+          un trato digno, sin discriminación y respetando
+          sus derechos durante la prestación de los servicios.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            TERCERA. CONTINUIDAD DE LOS SERVICIOS.{" "}
+          </Text>
+          Las actividades profesionales deberán desarrollarse
+          procurando la continuidad y adecuada organización
+          de la atención médica, de acuerdo con las condiciones
+          operativas establecidas por la parte contratante.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            CUARTA. CALIDAD EN LOS PROCEDIMIENTOS.{" "}
+          </Text>
+          El profesional deberá procurar que las actividades
+          realizadas se desarrollen bajo criterios de calidad,
+          seguridad y responsabilidad, atendiendo los
+          procedimientos aplicables a su práctica profesional.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            QUINTA. COMUNICACIÓN PROFESIONAL.{" "}
+          </Text>
+          La comunicación relacionada con la atención médica
+          deberá ser clara, respetuosa y oportuna, procurando
+          que la información relevante para el seguimiento
+          de los pacientes sea transmitida conforme a los
+          procedimientos establecidos.
+        </Text>
+
+        {/* VI. ÉTICA Y RESPONSABILIDAD PROFESIONAL */}
+        <Text style={styles.seccion}>
+          VI. ÉTICA Y RESPONSABILIDAD PROFESIONAL
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            PRIMERA. CONDUCTA PROFESIONAL.{" "}
+          </Text>
+          El profesional deberá conducirse con honestidad,
+          respeto, responsabilidad y apego a los principios
+          éticos que rigen el ejercicio de la medicina,
+          evitando cualquier conducta que pueda afectar
+          la confianza de los pacientes o la calidad del servicio.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            SEGUNDA. ACTUALIZACIÓN PROFESIONAL.{" "}
+          </Text>
+          El profesional procurará mantener actualizados
+          sus conocimientos y habilidades mediante actividades
+          de formación continua, capacitación y actualización
+          relacionadas con su ámbito de ejercicio.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            TERCERA. ALCANCE DE LAS ACTIVIDADES.{" "}
+          </Text>
+          Los servicios deberán limitarse a las competencias,
+          conocimientos y autorizaciones profesionales
+          correspondientes, evitando realizar actividades
+          que excedan el ámbito de preparación o autorización
+          del profesional.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            CUARTA. RESPONSABILIDAD EN EL EJERCICIO.{" "}
+          </Text>
+          El profesional deberá asumir las responsabilidades
+          inherentes a las actividades que realice, procurando
+          actuar con criterio profesional y observando las
+          disposiciones que regulen su ejercicio.
+        </Text>
+
+        {/* VII. CONFIDENCIALIDAD Y MANEJO DE INFORMACIÓN */}
+        <Text style={styles.seccion}>
+          VII. CONFIDENCIALIDAD Y MANEJO DE INFORMACIÓN
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            PRIMERA. RESERVA DE INFORMACIÓN.{" "}
+          </Text>
+          Toda información relacionada con los pacientes,
+          procedimientos internos, actividades administrativas
+          y operaciones de la clínica deberá tratarse de manera
+          confidencial, evitando su divulgación a personas
+          no autorizadas.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            SEGUNDA. RESGUARDO DOCUMENTAL.{" "}
+          </Text>
+          La documentación generada durante la prestación
+          de los servicios deberá elaborarse, utilizarse
+          y conservarse conforme a los procedimientos
+          institucionales y las disposiciones aplicables.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            TERCERA. USO ADECUADO DE LA INFORMACIÓN.{" "}
+          </Text>
+          La información obtenida durante el desarrollo
+          de las actividades profesionales deberá utilizarse
+          exclusivamente para los fines relacionados con
+          la prestación de los servicios, respetando los
+          principios de confidencialidad y protección de datos.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            CUARTA. ACCESO A INFORMACIÓN.{" "}
+          </Text>
+          El acceso a expedientes, documentos y sistemas
+          institucionales deberá realizarse únicamente
+          cuando exista autorización para ello y resulte
+          necesario para el cumplimiento de las actividades
+          profesionales correspondientes.
+        </Text>
+
+        {/* VIII. DISPOSICIONES GENERALES */}
+        <Text style={styles.seccion}>
+          VIII. DISPOSICIONES GENERALES
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            PRIMERA. CUMPLIMIENTO NORMATIVO.{" "}
+          </Text>
+          Las actividades derivadas de la relación contractual
+          deberán desarrollarse conforme a las disposiciones
+          legales, sanitarias, administrativas y profesionales
+          aplicables al ejercicio de los servicios médicos.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            SEGUNDA. COMUNICACIÓN ENTRE LAS PARTES.{" "}
+          </Text>
+          Las partes deberán mantener una comunicación clara
+          y oportuna respecto de las actividades relacionadas
+          con la prestación de los servicios, procurando
+          resolver cualquier situación que pueda afectar
+          su adecuado desarrollo.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            TERCERA. BUENA FE CONTRACTUAL.{" "}
+          </Text>
+          Las partes deberán actuar de buena fe, procurando
+          el cumplimiento de los compromisos establecidos
+          y manteniendo una relación profesional basada
+          en la cooperación, el respeto y la responsabilidad.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            CUARTA. SITUACIONES NO PREVISTAS.{" "}
+          </Text>
+          Cualquier situación que no se encuentre contemplada
+          deberá ser revisada y acordada por las partes,
+          respetando las disposiciones legales aplicables
+          y las condiciones establecidas en el instrumento
+          contractual definitivo.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            QUINTA. INTERPRETACIÓN DEL DOCUMENTO.{" "}
+          </Text>
+          Las disposiciones contenidas en este documento
+          deberán interpretarse de manera conjunta,
+          considerando el objeto de la relación contractual
+          y las condiciones expresamente acordadas por las partes.
+        </Text>
+
+        <Text style={styles.clausula}>
+          <Text style={styles.negrita}>
+            SEXTA. PREVALENCIA DEL CONTRATO DEFINITIVO.{" "}
+          </Text>
+          Las condiciones específicas de la relación contractual
+          serán aquellas que hayan sido expresamente acordadas
+          y formalizadas por las partes en el instrumento
+          contractual correspondiente.
+        </Text>
+
+        {/* IX. CONSIDERACIONES FINALES */}
+        <Text style={styles.seccion}>
+          IX. CONSIDERACIONES FINALES
+        </Text>
+
+        <Text style={styles.clausula}>
+          El presente documento reúne las condiciones generales
+          y disposiciones relacionadas con la prestación de
+          servicios profesionales médicos dentro del marco
+          de gestión de VITALIA. Su contenido busca proporcionar
+          claridad respecto de las responsabilidades, principios
+          y compromisos que orientan la relación contractual.
+        </Text>
+
+        <Text style={styles.clausula}>
+          Las disposiciones aquí descritas deberán considerarse
+          conjuntamente con las condiciones particulares
+          registradas y con los acuerdos establecidos entre
+          las partes. Cualquier condición específica que
+          requiera mayor precisión deberá incorporarse
+          expresamente al instrumento contractual definitivo.
+        </Text>
+
+        <Text style={styles.clausula}>
+          La administración y seguimiento de la relación
+          contractual deberán realizarse procurando la
+          transparencia, el cumplimiento de las obligaciones
+          y la adecuada prestación de los servicios médicos.
+        </Text>
+
         {/* PIE DE PÁGINA */}
         <View style={styles.pie}>
           <Text style={styles.pieTexto}>
@@ -392,17 +641,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   nombreEmpresa: {
+    fontFamily: "Arial",
     fontSize: 23,
     fontWeight: "900",
     letterSpacing: 2,
     color: "#245D57",
   },
   lema: {
+    fontFamily: "Arial",
     fontSize: 10,
     color: "#718582",
     marginTop: 3,
   },
   subtituloEmpresa: {
+    fontFamily: "Arial",
     fontSize: 8,
     fontWeight: "700",
     letterSpacing: 1,
@@ -414,12 +666,14 @@ const styles = StyleSheet.create({
     maxWidth: 115,
   },
   folioEtiqueta: {
+    fontFamily: "Arial",
     fontSize: 8,
     letterSpacing: 1,
     color: "#7A8D88",
     textAlign: "right",
   },
   folioNumero: {
+    fontFamily: "Arial",
     fontSize: 12,
     fontWeight: "800",
     color: "#247F76",
@@ -431,6 +685,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   titulo: {
+    fontFamily: "Arial",
     fontSize: 17,
     fontWeight: "900",
     color: "#263F3B",
@@ -438,6 +693,7 @@ const styles = StyleSheet.create({
     lineHeight: 25,
   },
   introduccion: {
+    fontFamily: "Arial",
     fontSize: 11,
     lineHeight: 19,
     color: "#52645F",
@@ -446,6 +702,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   seccion: {
+    fontFamily: "Arial",
     fontSize: 12,
     fontWeight: "900",
     color: "#247F76",
@@ -468,6 +725,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   etiqueta: {
+    fontFamily: "Arial",
     fontSize: 9,
     fontWeight: "700",
     letterSpacing: 0.4,
@@ -475,17 +733,20 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   valor: {
+    fontFamily: "Arial",
     fontSize: 12,
     fontWeight: "700",
     color: "#304C46",
     lineHeight: 19,
   },
   salario: {
+    fontFamily: "Arial",
     fontSize: 18,
     fontWeight: "900",
     color: "#247F76",
   },
   nota: {
+    fontFamily: "Arial",
     fontSize: 9,
     color: "#71827D",
     lineHeight: 15,
@@ -493,19 +754,15 @@ const styles = StyleSheet.create({
   },
   estadoContenedor: {
     alignSelf: "flex-start",
-    backgroundColor: "#EAF5F2",
-    borderWidth: 1,
-    borderColor: "#CFE5DF",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
   },
   estadoTexto: {
+    fontFamily: "Arial",
     fontSize: 11,
     fontWeight: "800",
     color: "#247F76",
   },
   clausula: {
+    fontFamily: "Arial",
     fontSize: 11,
     lineHeight: 19,
     color: "#52645F",

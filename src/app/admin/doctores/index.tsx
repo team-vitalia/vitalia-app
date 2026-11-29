@@ -638,7 +638,7 @@ export default function ContratosScreen() {
           }
 
           const opcionesPdf = {
-            margin: [10, 10, 10, 10],
+            margin: [8, 8, 8, 8],
             filename: `Contrato-${contrato.id_PK}.pdf`,
             image: {
               type: "jpeg",
@@ -658,8 +658,16 @@ export default function ContratosScreen() {
               orientation: "portrait",
             },
             pagebreak: {
-              mode: ["css", "legacy"],
-              avoid: [".encabezado", ".campo", ".columnas", ".pie", "h3"],
+              mode: ["avoid-all", "css"],
+              avoid: [
+                ".encabezado",
+                ".campo",
+                ".columnas",
+                ".clausula",
+                "p",
+                ".pie",
+                "h3",
+              ],
             },
           };
 

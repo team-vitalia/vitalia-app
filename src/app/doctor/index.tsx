@@ -372,7 +372,7 @@ export default function DoctorScreen() {
           );
 
           const opcionesPdf = {
-            margin: [10, 10, 10, 10],
+            margin: [8, 8, 8, 8],
             filename: `Contrato-${id}.pdf`,
 
             image: {
@@ -398,11 +398,13 @@ export default function DoctorScreen() {
             },
 
             pagebreak: {
-              mode: ["css", "legacy"],
+              mode: ["avoid-all", "css"],
               avoid: [
                 ".encabezado",
                 ".campo",
                 ".columnas",
+                ".clausula",
+                "p",
                 ".pie",
                 "h3",
               ],
