@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -13,6 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useAppAlert } from "../../context/AppAlertContext";
 import { useAuth } from "../../context/AuthContext";
 import { usePlanFeatures } from "../../hooks/usePlanFeatures";
 import api from "../../services/api";
@@ -45,6 +45,7 @@ interface DoctorDisponible {
 export default function DetalleCitaScreen() {
   const c = useTheme();
   const styles = useMemo(() => createStyles(c), [c]);
+  const showAlert = useAppAlert();
   const { id } = useLocalSearchParams();
   const { token } = useAuth();
   const { isGratuito, canUseAI } = usePlanFeatures();
@@ -97,34 +98,31 @@ export default function DetalleCitaScreen() {
           {},
           { headers: { Authorization: `Bearer ${token}` } },
         );
-        alert("Éxito: La cita ha sido completada.");
-        router.replace("/doctor/consultas");
+        showAlert(
+          "Cita completada",
+          "La cita ha sido completada correctamente.",
+          [{ text: "Continuar", onPress: () => router.replace("/doctor/consultas") }],
+          "success"
+        );
       } catch (e: any) {
-        alert(
-          "Error: " +
-            (e?.response?.data?.detail || "No se pudo terminar la cita."),
+        showAlert(
+          "No se pudo terminar la cita",
+          e?.response?.data?.detail || "Intenta nuevamente.",
+          undefined,
+          "error"
         );
       }
     };
 
-    if (typeof window !== "undefined" && window.confirm) {
-      if (
-        window.confirm(
-          "¿Estás seguro de que deseas marcar esta cita como completada?",
-        )
-      ) {
-        ejecutarTerminar();
-      }
-    } else {
-      Alert.alert(
-        "Terminar Cita",
-        "¿Estás seguro de que deseas marcar esta cita como completada?",
-        [
-          { text: "Cancelar", style: "cancel" },
-          { text: "Sí, terminar", onPress: ejecutarTerminar },
-        ],
-      );
-    }
+    showAlert(
+      "Terminar cita",
+      "¿Estás seguro de que deseas marcar esta cita como completada?",
+      [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Sí, terminar", onPress: ejecutarTerminar },
+      ],
+      "confirmation"
+    );
   };
 
   const abrirModalReasignar = async () => {
@@ -138,7 +136,7 @@ export default function DetalleCitaScreen() {
       setDoctores(res.data);
     } catch (e: any) {
       console.log("Error cargando doctores:", e?.response?.data);
-      Alert.alert("Error", "No se pudieron cargar los doctores.");
+      showAlert("Error", "No se pudieron cargar los doctores.", undefined, "error");
     } finally {
       setCargandoDoctores(false);
     }
@@ -152,20 +150,26 @@ export default function DetalleCitaScreen() {
         { headers: { Authorization: `Bearer ${token}` } },
       );
       setModalVisible(false);
-      alert("Éxito: La cita ha sido reasignada correctamente.");
-      router.replace("/doctor/consultas");
+      showAlert(
+        "Cita reasignada",
+        "La cita ha sido reasignada correctamente.",
+        [{ text: "Continuar", onPress: () => router.replace("/doctor/consultas") }],
+        "success"
+      );
     } catch (e: any) {
       console.log("Error backend:", e?.response?.data);
-      alert(
-        "Error: " +
-          (e?.response?.data?.detail || "No se pudo reasignar la cita."),
+      showAlert(
+        "No se pudo reasignar",
+        e?.response?.data?.detail || "Intenta nuevamente.",
+        undefined,
+        "error"
       );
     }
   };
 
   const guardarAlergia = async () => {
     if (!nuevaAlergia.trim()) {
-      alert("Escribe el nombre de la alergia");
+      showAlert("Dato requerido", "Escribe el nombre de la alergia.", undefined, "warning");
       return;
     }
     try {
@@ -178,12 +182,12 @@ export default function DetalleCitaScreen() {
         },
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      alert("Alergia agregada correctamente");
+      showAlert("Alergia agregada", "La alergia se guardó correctamente.", undefined, "success");
       setModalAlergiaVisible(false);
       setNuevaAlergia("");
       cargarDetalle();
     } catch (error) {
-      alert("Error al guardar la alergia");
+      showAlert("Error al guardar la alergia", "No fue posible guardar la alergia.", undefined, "error");
     }
   };
 

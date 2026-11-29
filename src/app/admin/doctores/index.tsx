@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme, type Theme } from "../../../theme/theme";
+import { useAppAlert } from "../../../context/AppAlertContext";
 
 import * as Print from "expo-print";
 import { useFocusEffect } from "expo-router";
@@ -87,6 +88,7 @@ const TAM_PAGINA = [10, 25, 50];
 export default function ContratosScreen() {
   const c = useTheme();
   const styles = useMemo(() => createStyles(c), [c]);
+  const showAlert = useAppAlert();
   const { token, planActual } = useAuth();
 
   const [modalUpgradeVisible, setModalUpgradeVisible] = useState(false);
@@ -134,29 +136,15 @@ export default function ContratosScreen() {
   const [mostrarResultadosDoctores, setMostrarResultadosDoctores] =
     useState(false);
 
-  const [alerta, setAlerta] = useState({
-    visible: false,
-    titulo: "",
-    mensaje: "",
-    exito: false,
-  });
-
   const headers = {
     Authorization: `Bearer ${token}`,
   };
 
-  const mostrarAlerta = (
+  const mostrarAlerta = useCallback((
     titulo: string,
     mensaje: string,
     exito = false
-  ) => {
-    setAlerta({
-      visible: true,
-      titulo,
-      mensaje,
-      exito,
-    });
-  };
+  ) => showAlert(titulo, mensaje, undefined, exito ? "success" : "error"), [showAlert]);
 
   const abrirDocumento = (contrato: Contrato) => {
     setContratoDocumento(contrato);
@@ -217,7 +205,7 @@ export default function ContratosScreen() {
     } finally {
       setCargando(false);
     }
-  }, [token, tieneAccesoContratos]);
+  }, [token, tieneAccesoContratos, mostrarAlerta]);
 
   useFocusEffect(
     useCallback(() => {
@@ -1518,57 +1506,6 @@ export default function ContratosScreen() {
         </SafeAreaView>
       </Modal>
 
-      {/* MODAL DE ALERTAS */}
-      <Modal
-        visible={alerta.visible}
-        transparent
-        animationType="fade"
-        onRequestClose={() =>
-          setAlerta((actual) => ({
-            ...actual,
-            visible: false,
-          }))
-        }
-      >
-        <View style={styles.fondoModal}>
-          <View style={styles.modalAlerta}>
-            <View
-              style={[
-                styles.iconoAlerta,
-                alerta.exito
-                  ? styles.iconoExito
-                  : styles.iconoError,
-              ]}
-            >
-              <Text style={styles.iconoAlertaTexto}>
-                {alerta.exito ? "✓" : "!"}
-              </Text>
-            </View>
-
-            <Text style={styles.alertaTitulo}>
-              {alerta.titulo}
-            </Text>
-
-            <Text style={styles.alertaMensaje}>
-              {alerta.mensaje}
-            </Text>
-
-            <Pressable
-              style={styles.botonGuardar}
-              onPress={() =>
-                setAlerta((actual) => ({
-                  ...actual,
-                  visible: false,
-                }))
-              }
-            >
-              <Text style={styles.botonGuardarTexto}>
-                Entendido
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }

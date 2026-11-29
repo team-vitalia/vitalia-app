@@ -2,6 +2,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTheme, type Theme } from "../../../theme/theme";
+import { useAppAlert } from "../../../context/AppAlertContext";
 import {
     ActivityIndicator,
     Modal,
@@ -26,6 +27,7 @@ interface Rol {
 export default function RolesScreen() {
     const c = useTheme();
     const styles = useMemo(() => createStyles(c), [c]);
+    const showAlert = useAppAlert();
     const router = useRouter();
     const { token } = useAuth();
 
@@ -36,35 +38,16 @@ export default function RolesScreen() {
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
 
-    const [modalVisible, setModalVisible] = useState(false);
-    const [modalTitulo, setModalTitulo] = useState("");
-    const [modalMensaje, setModalMensaje] = useState("");
     const [modalEdicionVisible, setModalEdicionVisible] = useState(false);
-    const [alerta, setAlerta] = useState({
-        visible: false,
-        titulo: "",
-        mensaje: "",
-        tipo: "exito" as "exito" | "error",
-    });
-
-    const mostrarAlerta = (
+    const mostrarAlerta = useCallback((
         titulo: string,
         mensaje: string,
         tipo: "exito" | "error" = "exito"
-    ) => {
-        setAlerta({ visible: true, titulo, mensaje, tipo });
-    };
-
-    const cerrarAlerta = () => {
-        setAlerta((actual) => ({
-            ...actual,
-            visible: false,
-        }));
-    };
+    ) => showAlert(titulo, mensaje, undefined, tipo === "exito" ? "success" : "error"), [showAlert]);
     
-    const headers = {
+    const headers = useMemo(() => ({
         Authorization: `Bearer ${token}`,
-    };
+    }), [token]);
 
     const cargarRoles = useCallback(async () => {
         if (!token) {
@@ -91,7 +74,7 @@ export default function RolesScreen() {
         } finally {
         setCargando(false);
         }
-    }, [token]);
+    }, [headers, mostrarAlerta, token]);
 
     useFocusEffect(
         useCallback(() => {
@@ -192,20 +175,22 @@ export default function RolesScreen() {
             );
 
             if (codigo === 409 && !rol.esta_activo) {
-            setModalTitulo("No se puede desactivar");
-            setModalMensaje(
+            showAlert(
+                "No se puede desactivar",
                 `El rol "${rol.nombre}" tiene usuarios activos asignados.\n\n` +
-                "Para desactivarlo, primero debes desactivar las cuentas de esos usuarios."
+                "Para desactivarlo, primero debes desactivar las cuentas de esos usuarios.",
+                undefined,
+                "error"
             );
-            setModalVisible(true);
             return;
             }
 
-            setModalTitulo("No se pudo cambiar el estado");
-            setModalMensaje(
-            mensaje || "Ocurrió un problema. Intenta nuevamente."
+            showAlert(
+                "No se pudo cambiar el estado",
+                mensaje || "Ocurrió un problema. Intenta nuevamente.",
+                undefined,
+                "error"
             );
-            setModalVisible(true);
         }
     };
 
@@ -467,100 +452,6 @@ export default function RolesScreen() {
                 </View>
             </Modal>
       
-            <Modal
-            transparent
-            visible={modalVisible}
-            animationType="fade"
-            onRequestClose={() => setModalVisible(false)}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalCard}>
-                    <View style={styles.modalIcon}>
-                        <Text style={styles.modalIconText}>!</Text>
-                    </View>
-
-                    <Text style={styles.modalTitle}>
-                        {modalTitulo}
-                    </Text>
-
-                    <Text style={styles.modalMessage}>
-                        {modalMensaje}
-                    </Text>
-
-                    <View style={styles.modalInfo}>
-                        <Text style={styles.modalInfoText}>
-                        Los roles con usuarios activos no se pueden desactivar.
-                        </Text>
-                    </View>
-
-                    <Pressable
-                        onPress={() => setModalVisible(false)}
-                        style={styles.modalButton}
-                    >
-                        <Text style={styles.modalButtonText}>
-                        Entendido
-                        </Text>
-                    </Pressable>
-                    </View>
-                </View>
-            </Modal>
-            <Modal
-                visible={alerta.visible}
-                transparent
-                animationType="fade"
-                statusBarTranslucent
-                presentationStyle="overFullScreen"
-                onRequestClose={cerrarAlerta}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalCard}>
-                        <View
-                            style={[
-                                styles.modalIcon,
-                                alerta.tipo === "exito" && {
-                                    backgroundColor: "#E0F2EE",
-                                    borderColor: "#CDE9E2",
-                                },
-                                alerta.tipo === "error" && {
-                                    backgroundColor: "#FCECEC",
-                                    borderColor: "#F5D0D0",
-                                },
-                            ]}
-                        >
-                            <Text
-                                style={[
-                                    styles.modalIconText,
-                                    alerta.tipo === "exito" && {
-                                        color: "#247F76",
-                                    },
-                                    alerta.tipo === "error" && {
-                                        color: "#B42318",
-                                    },
-                                ]}
-                            >
-                                {alerta.tipo === "exito" ? "Operación correcta" : "Atención"}
-                            </Text>
-                        </View>
-
-                        <Text style={styles.modalTitle}>
-                            {alerta.titulo}
-                        </Text>
-
-                        <Text style={styles.modalMessage}>
-                            {alerta.mensaje}
-                        </Text>
-
-                        <Pressable
-                            onPress={cerrarAlerta}
-                            style={styles.modalButton}
-                        >
-                            <Text style={styles.modalButtonText}>
-                                Entendido
-                            </Text>
-                        </Pressable>
-                    </View>
-                </View>
-            </Modal>
         </ScrollView>
     );
 }

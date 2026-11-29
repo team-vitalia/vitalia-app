@@ -25,6 +25,7 @@ import { InstallPrompt } from "../components/InstallPrompt";
 import { ModalPlanSuscripcion } from "../components/ModalPlanSuscripcion";
 import { OfflineBanner } from "../components/OfflineBanner";
 import { CrownSvg, UpgradeModal } from "../components/UpgradeModal";
+import { AppAlertProvider } from "../context/AppAlertContext";
 import { AuthProvider, useAuth, type PlanActual } from "../context/AuthContext";
 import { CalendarProvider } from "../context/CalendarContext";
 import { NotificationsProvider, useNotifications } from "../context/NotificationsContext";
@@ -1332,13 +1333,15 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <NotificationsProvider>
-          <CalendarProvider>
-            <AppLayout />
-          </CalendarProvider>
-        </NotificationsProvider>
-      </AuthProvider>
+      <AppAlertProvider>
+        <AuthProvider>
+          <NotificationsProvider>
+            <CalendarProvider>
+              <AppLayout />
+            </CalendarProvider>
+          </NotificationsProvider>
+        </AuthProvider>
+      </AppAlertProvider>
     </ThemeProvider>
   );
 }

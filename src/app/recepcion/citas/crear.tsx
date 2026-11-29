@@ -1,9 +1,9 @@
-import { useTheme, type Theme } from "../../../theme/theme";
+
+import { FontAwesome } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useMemo,  useEffect, useState  } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -11,24 +11,21 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
-import { FontAwesome } from "@expo/vector-icons";
-import { useAuth } from "../../../context/AuthContext";
-import api from "../../../services/api";
+import { useAppAlert } from "../../../context/AppAlertContext";
 import SelectorFecha from "../../../components/SelectorFecha";
 import SelectorHora from "../../../components/SelectorHora";
-import { AsignacionSala, Equipo, hhmm, nombreDia } from "../../../services/c2Service";
+import { useAuth } from "../../../context/AuthContext";
+import api from "../../../services/api";
+import {
+  AsignacionSala,
+  Equipo,
+  hhmm,
+  nombreDia,
+} from "../../../services/c2Service";
+import { useTheme, type Theme } from "../../../theme/theme";
 import { sombra } from "../../../utils/sombra";
-
-/** Alert.alert no muestra nada en web; este helper funciona en ambas plataformas. */
-function avisar(titulo: string, mensaje: string, alAceptar?: () => void) {
-  if (Platform.OS === "web") {
-    if (typeof window !== "undefined") window.alert(`${titulo}\n\n${mensaje}`);
-    alAceptar?.();
-    return;
-  }
-  Alert.alert(titulo, mensaje, [{ text: "Aceptar", onPress: alAceptar }]);
-}
 
 interface Paciente {
   id_PK: number;
@@ -45,11 +42,39 @@ interface Doctor {
 
 export default function CrearCita() {
   const c = useTheme();
-  const { styles, ex } = useMemo(() => createStyles(c), [c]);
+  const showAlert = useAppAlert();
+  const avisar = (
+    titulo: string,
+    mensaje: string,
+    alAceptar?: () => void,
+    tipo: "success" | "error" | "warning" | "info" = "info"
+  ) =>
+    showAlert(
+      titulo,
+      mensaje,
+      alAceptar ? [{ text: "Aceptar", onPress: alAceptar }] : undefined,
+      tipo
+    );
+
+  // Detecta cambios de tamaño en web y Android.
+  const { width } = useWindowDimensions();
+  const compacto = width < 600;
+
+  const { styles, ex } = useMemo(
+    () => createStyles(c, compacto),
+    [c, compacto]
+  );
+
   const { token, usuario, cargando: cargandoAuth } = useAuth();
   const rolId = usuario?.rol_id ?? usuario?.rol_id_FK;
 
-  const hoy = new Date().toISOString().split("T")[0];
+  // Fecha local para evitar diferencias por zona horaria.
+  const ahora = new Date();
+  const hoy = [
+    ahora.getFullYear(),
+    String(ahora.getMonth() + 1).padStart(2, "0"),
+    String(ahora.getDate()).padStart(2, "0"),
+  ].join("-");
 
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [doctores, setDoctores] = useState<Doctor[]>([]);
@@ -79,8 +104,10 @@ export default function CrearCita() {
   useEffect(() => {
     if (token) {
       cargarDatos();
+    } else if (!cargandoAuth) {
+      setCargando(false);
     }
-  }, [token]);
+  }, [token, cargandoAuth]);
 
   const cargarDatos = async () => {
     if (!token) return;
@@ -88,108 +115,170 @@ export default function CrearCita() {
     try {
       setCargando(true);
 
-      const [respuestaPacientes, respuestaDoctores] = await Promise.all([
-        api.get("/api/pacientes/", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }),
-        api.get("/api/doctores/", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }),
-      ]);
+      const [respuestaPacientes, respuestaDoctores] =
+        await Promise.all([
+          api.get("/api/pacientes/", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+          api.get("/api/doctores/", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+        ]);
 
       setPacientes(respuestaPacientes.data);
       setDoctores(respuestaDoctores.data);
     } catch (error: any) {
       console.error("Error cargando datos:", error);
-      Alert.alert(
+
+      avisar(
         "Error",
-        error?.response?.data?.detail || "No fue posible cargar pacientes y doctores."
+        error?.response?.data?.detail ||
+          "No fue posible cargar pacientes y doctores.",
+        undefined,
+        "error"
       );
     } finally {
       setCargando(false);
     }
   };
 
-  // Salas asignadas al doctor elegido
+  // Cargar salas asignadas al doctor seleccionado.
   useEffect(() => {
     setSalaId(null);
     setAsignaciones([]);
+    setRequiereEquipo(false);
+    setEquipoId(null);
+    setEquipos([]);
+
     if (!doctorId || !token) return;
+
     api
-      .get(`/api/doctor-salas/doctor/${doctorId}`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => setAsignaciones(r.data))
+      .get(`/api/doctor-salas/doctor/${doctorId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+      .then((respuesta) => setAsignaciones(respuesta.data))
       .catch(() => setAsignaciones([]));
   }, [doctorId, token]);
 
-  // Equipo de la sala elegida
+  // Cargar equipo de la sala seleccionada.
   useEffect(() => {
     setEquipoId(null);
     setEquipos([]);
+
     if (!salaId || !token) return;
+
     api
-      .get(`/api/salas/${salaId}/equipamiento`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => setEquipos(r.data))
+      .get(`/api/salas/${salaId}/equipamiento`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+      .then((respuesta) => setEquipos(respuesta.data))
       .catch(() => setEquipos([]));
   }, [salaId, token]);
 
-  const salasDoctor = Array.from(new Map(asignaciones.map((a) => [a.sala_id_FK, a])).values());
-  const horariosSala = asignaciones.filter((a) => a.sala_id_FK === salaId);
+  const salasDoctor = Array.from(
+    new Map(
+      asignaciones.map((a) => [a.sala_id_FK, a])
+    ).values()
+  );
+
+  const horariosSala = asignaciones.filter(
+    (a) => a.sala_id_FK === salaId
+  );
+
+  const limpiarError = (campo: string) => {
+    setErrores((prev) => {
+      const copia = { ...prev };
+      delete copia[campo];
+      return copia;
+    });
+  };
 
   const validarFormulario = (): boolean => {
     const nuevosErrores: Record<string, string> = {};
 
     if (!pacienteId) {
-      nuevosErrores.paciente = "Selecciona un paciente de la lista.";
+      nuevosErrores.paciente =
+        "Selecciona un paciente de la lista.";
     }
 
     if (!doctorId) {
-      nuevosErrores.doctor = "Selecciona un doctor para la atención médica.";
+      nuevosErrores.doctor =
+        "Selecciona un doctor para la atención médica.";
     }
 
     if (!fecha.trim()) {
-      nuevosErrores.fecha = "Selecciona la fecha programada.";
+      nuevosErrores.fecha =
+        "Selecciona la fecha programada.";
     } else if (fecha.trim() < hoy) {
-      nuevosErrores.fecha = "La fecha no puede ser anterior a hoy.";
+      nuevosErrores.fecha =
+        "La fecha no puede ser anterior a hoy.";
     }
 
     const patronHora = /^([01]\d|2[0-3]):[0-5]\d$/;
 
     if (!horaInicio.trim()) {
-      nuevosErrores.horaInicio = "Ingresa la hora de inicio.";
+      nuevosErrores.horaInicio =
+        "Ingresa la hora de inicio.";
     } else if (!patronHora.test(horaInicio.trim())) {
-      nuevosErrores.horaInicio = "Formato inválido (HH:MM).";
+      nuevosErrores.horaInicio =
+        "Formato inválido (HH:MM).";
     }
 
     if (!horaFin.trim()) {
-      nuevosErrores.horaFin = "Ingresa la hora de fin.";
+      nuevosErrores.horaFin =
+        "Ingresa la hora de fin.";
     } else if (!patronHora.test(horaFin.trim())) {
-      nuevosErrores.horaFin = "Formato inválido (HH:MM).";
-    } else if (horaInicio.trim() && horaFin.trim() <= horaInicio.trim()) {
-      nuevosErrores.horaFin = "La hora de fin debe ser posterior a la de inicio.";
+      nuevosErrores.horaFin =
+        "Formato inválido (HH:MM).";
+    } else if (
+      horaInicio.trim() &&
+      horaFin.trim() <= horaInicio.trim()
+    ) {
+      nuevosErrores.horaFin =
+        "La hora de fin debe ser posterior a la de inicio.";
     }
 
     if (requiereEquipo) {
-      if (!salaId) nuevosErrores.sala = "Selecciona una sala para poder usar equipo.";
-      else if (!equipoId) nuevosErrores.equipo = "Selecciona el equipo a utilizar.";
-      if (!accionEquipo.trim()) nuevosErrores.accion = "Indica la acción a realizar con el equipo.";
+      if (!salaId) {
+        nuevosErrores.sala =
+          "Selecciona una sala para poder usar equipo.";
+      } else if (!equipoId) {
+        nuevosErrores.equipo =
+          "Selecciona el equipo a utilizar.";
+      }
+
+      if (!accionEquipo.trim()) {
+        nuevosErrores.accion =
+          "Indica la acción a realizar con el equipo.";
+      }
     }
 
     setErrores(nuevosErrores);
+
     return Object.keys(nuevosErrores).length === 0;
   };
 
   const crearCita = async () => {
     if (!token) {
-      avisar("Error", "No hay sesión activa.");
+      avisar("Error", "No hay sesión activa.", undefined, "error");
       return;
     }
 
     if (!validarFormulario()) {
-      avisar("Formulario incompleto", "Por favor revisa los campos señalados.");
+      avisar(
+        "Formulario incompleto",
+        "Por favor revisa los campos señalados.",
+        undefined,
+        "warning"
+      );
       return;
     }
 
@@ -210,7 +299,9 @@ export default function CrearCita() {
           sala_id_FK: salaId,
           requiere_equipo: requiereEquipo,
           equipo_id_FK: requiereEquipo ? equipoId : null,
-          accion_equipo: requiereEquipo ? accionEquipo.trim() : null,
+          accion_equipo: requiereEquipo
+            ? accionEquipo.trim()
+            : null,
         },
         {
           headers: {
@@ -222,15 +313,19 @@ export default function CrearCita() {
       avisar(
         "Cita creada",
         "La cita se registró y sincronizó correctamente.",
-        () => router.replace("/recepcion/citas")
+        () => router.replace("/recepcion/citas"),
+        "success"
       );
     } catch (error: any) {
       console.error("Error creando cita:", error);
+
       avisar(
         "Error",
         typeof error?.response?.data?.detail === "string"
           ? error.response.data.detail
-          : "No fue posible crear la cita."
+          : "No fue posible crear la cita.",
+        undefined,
+        "error"
       );
     } finally {
       setGuardando(false);
@@ -245,26 +340,39 @@ export default function CrearCita() {
     (doctor) => doctor.id_PK === doctorId
   );
 
-  if (cargando) {
+  if (cargando || cargandoAuth) {
     return (
       <View style={styles.cargando}>
         <ActivityIndicator size="large" color="#247F76" />
-        <Text style={styles.textoCargando}>Cargando información...</Text>
+        <Text style={styles.textoCargando}>
+          Cargando información...
+        </Text>
       </View>
     );
   }
 
-  if (!cargandoAuth && rolId !== 4) {
+  if (rolId !== 4) {
     return (
       <View style={styles.deniedContainer}>
         <View style={styles.deniedCard}>
           <View style={styles.deniedIconBox}>
-            <FontAwesome name="lock" size={32} color="#D65A5A" />
+            <FontAwesome
+              name="lock"
+              size={32}
+              color="#D65A5A"
+            />
           </View>
-          <Text style={styles.deniedTitle}>Acceso Restringido</Text>
-          <Text style={styles.deniedSubtitle}>
-            La programación de nuevas citas médicas está reservada exclusivamente para el personal con rol de Recepción.
+
+          <Text style={styles.deniedTitle}>
+            Acceso Restringido
           </Text>
+
+          <Text style={styles.deniedSubtitle}>
+            La programación de nuevas citas médicas está
+            reservada exclusivamente para el personal con
+            rol de Recepción.
+          </Text>
+
           <Pressable
             style={styles.deniedButton}
             onPress={() => {
@@ -274,8 +382,15 @@ export default function CrearCita() {
               else router.replace("/login");
             }}
           >
-            <FontAwesome name="arrow-left" size={14} color="#FFFFFF" style={{ marginRight: 8 }} />
-            <Text style={styles.deniedButtonText}>Volver al Portal</Text>
+            <FontAwesome
+              name="arrow-left"
+              size={14}
+              color="#FFFFFF"
+              style={{ marginRight: 8 }}
+            />
+            <Text style={styles.deniedButtonText}>
+              Volver al Portal
+            </Text>
           </Pressable>
         </View>
       </View>
@@ -283,47 +398,80 @@ export default function CrearCita() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contenido}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.contenido}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={Platform.OS === "web"}
+    >
+      {/* ENCABEZADO */}
       <View style={styles.encabezado}>
         <Pressable
           style={styles.botonRegresar}
           onPress={() => router.back()}
         >
-          <FontAwesome name="arrow-left" size={14} color="#247F76" />
+          <FontAwesome
+            name="arrow-left"
+            size={14}
+            color="#247F76"
+          />
         </Pressable>
 
-        <View>
+        <View style={styles.encabezadoTexto}>
           <Text style={styles.titulo}>Agendar Cita</Text>
           <Text style={styles.subtitulo}>
-            Programa una nueva consulta médica vinculada a Google Calendar.
+            Programa una nueva consulta médica vinculada a
+            Google Calendar.
           </Text>
         </View>
       </View>
 
+      {/* INFORMACIÓN DE SINCRONIZACIÓN */}
       <View style={styles.syncCard}>
-        <FontAwesome name="info-circle" size={18} color="#247F76" style={styles.syncIcon} />
+        <FontAwesome
+          name="info-circle"
+          size={18}
+          color="#247F76"
+          style={styles.syncIcon}
+        />
+
         <View style={styles.syncTextContainer}>
-          <Text style={styles.syncTitle}>Sincronización en tiempo real</Text>
+          <Text style={styles.syncTitle}>
+            Sincronización en tiempo real
+          </Text>
+
           <Text style={styles.syncDescription}>
-            Al guardar, se agendará en la base de datos, se sincronizará con Google Calendar del doctor y se emitirán alertas en tiempo real.
+            Al guardar, se agendará en la base de datos, se
+            sincronizará con Google Calendar del doctor y se
+            emitirán alertas en tiempo real.
           </Text>
         </View>
       </View>
 
+      {/* PACIENTE */}
       <View style={styles.seccion}>
         <View style={styles.labelRow}>
-          <FontAwesome name="user" size={13} color="#247F76" style={styles.labelIcon} />
+          <FontAwesome
+            name="user"
+            size={13}
+            color="#247F76"
+            style={styles.labelIcon}
+          />
           <Text style={styles.etiqueta}>Paciente *</Text>
         </View>
 
         <Pressable
-          style={[styles.selector, errores.paciente && styles.inputError]}
+          style={[
+            styles.selector,
+            errores.paciente && styles.inputError,
+          ]}
           onPress={() => {
             setMostrarPacientes(!mostrarPacientes);
             setMostrarDoctores(false);
           }}
         >
           <Text
+            numberOfLines={2}
             style={
               pacienteSeleccionado
                 ? styles.textoSelector
@@ -336,15 +484,24 @@ export default function CrearCita() {
           </Text>
 
           <FontAwesome
-            name={mostrarPacientes ? "chevron-up" : "chevron-down"}
+            name={
+              mostrarPacientes
+                ? "chevron-up"
+                : "chevron-down"
+            }
             size={13}
             color="#247F76"
           />
         </Pressable>
 
-        {errores.paciente && (
+        {!!errores.paciente && (
           <Text style={styles.errorTexto}>
-            <FontAwesome name="exclamation-circle" size={11} color="#D32F2F" /> {errores.paciente}
+            <FontAwesome
+              name="exclamation-circle"
+              size={11}
+              color="#D32F2F"
+            />{" "}
+            {errores.paciente}
           </Text>
         )}
 
@@ -362,11 +519,7 @@ export default function CrearCita() {
                   onPress={() => {
                     setPacienteId(paciente.id_PK);
                     setMostrarPacientes(false);
-                    setErrores((prev) => {
-                      const copia = { ...prev };
-                      delete copia.paciente;
-                      return copia;
-                    });
+                    limpiarError("paciente");
                   }}
                 >
                   <Text style={styles.opcionNombre}>
@@ -379,20 +532,30 @@ export default function CrearCita() {
         )}
       </View>
 
+      {/* DOCTOR */}
       <View style={styles.seccion}>
         <View style={styles.labelRow}>
-          <FontAwesome name="user-md" size={14} color="#247F76" style={styles.labelIcon} />
+          <FontAwesome
+            name="user-md"
+            size={14}
+            color="#247F76"
+            style={styles.labelIcon}
+          />
           <Text style={styles.etiqueta}>Doctor *</Text>
         </View>
 
         <Pressable
-          style={[styles.selector, errores.doctor && styles.inputError]}
+          style={[
+            styles.selector,
+            errores.doctor && styles.inputError,
+          ]}
           onPress={() => {
             setMostrarDoctores(!mostrarDoctores);
             setMostrarPacientes(false);
           }}
         >
           <Text
+            numberOfLines={2}
             style={
               doctorSeleccionado
                 ? styles.textoSelector
@@ -405,15 +568,24 @@ export default function CrearCita() {
           </Text>
 
           <FontAwesome
-            name={mostrarDoctores ? "chevron-up" : "chevron-down"}
+            name={
+              mostrarDoctores
+                ? "chevron-up"
+                : "chevron-down"
+            }
             size={13}
             color="#247F76"
           />
         </Pressable>
 
-        {errores.doctor && (
+        {!!errores.doctor && (
           <Text style={styles.errorTexto}>
-            <FontAwesome name="exclamation-circle" size={11} color="#D32F2F" /> {errores.doctor}
+            <FontAwesome
+              name="exclamation-circle"
+              size={11}
+              color="#D32F2F"
+            />{" "}
+            {errores.doctor}
           </Text>
         )}
 
@@ -431,11 +603,7 @@ export default function CrearCita() {
                   onPress={() => {
                     setDoctorId(doctor.id_PK);
                     setMostrarDoctores(false);
-                    setErrores((prev) => {
-                      const copia = { ...prev };
-                      delete copia.doctor;
-                      return copia;
-                    });
+                    limpiarError("doctor");
                   }}
                 >
                   <Text style={styles.opcionNombre}>
@@ -451,28 +619,40 @@ export default function CrearCita() {
         )}
       </View>
 
+      {/* FECHA */}
       <View style={styles.seccion}>
         <View style={styles.labelRow}>
-          <FontAwesome name="calendar" size={13} color="#247F76" style={styles.labelIcon} />
-          <Text style={styles.etiqueta}>Fecha de la cita *</Text>
+          <FontAwesome
+            name="calendar"
+            size={13}
+            color="#247F76"
+            style={styles.labelIcon}
+          />
+          <Text style={styles.etiqueta}>
+            Fecha de la cita *
+          </Text>
         </View>
 
-        <SelectorFecha
-          value={fecha}
-          min={hoy}
-          onChange={(nuevaFecha) => {
-            setFecha(nuevaFecha);
-            setErrores((prev) => {
-              const copia = { ...prev };
-              delete copia.fecha;
-              return copia;
-            });
-          }}
-          placeholder="Seleccionar fecha (AAAA-MM-DD)"
-        />
+        <View style={styles.controlCompleto}>
+          <SelectorFecha
+            value={fecha}
+            min={hoy}
+            onChange={(nuevaFecha) => {
+              setFecha(nuevaFecha);
+              limpiarError("fecha");
+            }}
+            placeholder="Seleccionar fecha (AAAA-MM-DD)"
+          />
+        </View>
+
         {errores.fecha ? (
           <Text style={styles.errorTexto}>
-            <FontAwesome name="exclamation-circle" size={11} color="#D32F2F" /> {errores.fecha}
+            <FontAwesome
+              name="exclamation-circle"
+              size={11}
+              color="#D32F2F"
+            />{" "}
+            {errores.fecha}
           </Text>
         ) : (
           <Text style={styles.ayuda}>
@@ -481,79 +661,137 @@ export default function CrearCita() {
         )}
       </View>
 
+      {/* HORARIOS */}
       <View style={styles.fila}>
         <View style={styles.campoMitad}>
           <View style={styles.labelRow}>
-            <FontAwesome name="clock-o" size={13} color="#247F76" style={styles.labelIcon} />
-            <Text style={styles.etiqueta}>Hora inicio *</Text>
+            <FontAwesome
+              name="clock-o"
+              size={13}
+              color="#247F76"
+              style={styles.labelIcon}
+            />
+            <Text style={styles.etiqueta}>
+              Hora de inicio *
+            </Text>
           </View>
 
-          <SelectorHora
-            value={horaInicio}
-            onChange={(nuevaHora) => {
-              setHoraInicio(nuevaHora);
-              setErrores((prev) => {
-                const copia = { ...prev };
-                delete copia.horaInicio;
-                return copia;
-              });
-            }}
-            placeholder="10:00"
-          />
+          <View style={styles.controlHora}>
+            <SelectorHora
+              value={horaInicio}
+              onChange={(nuevaHora) => {
+                setHoraInicio(nuevaHora);
+                limpiarError("horaInicio");
 
-          {errores.horaInicio && (
+                if (
+                  horaFin &&
+                  nuevaHora &&
+                  horaFin <= nuevaHora
+                ) {
+                  setHoraFin("");
+                }
+              }}
+              placeholder="10:00"
+            />
+          </View>
+
+          {!!errores.horaInicio && (
             <Text style={styles.errorTexto}>
-              <FontAwesome name="exclamation-circle" size={11} color="#D32F2F" /> {errores.horaInicio}
+              <FontAwesome
+                name="exclamation-circle"
+                size={11}
+                color="#D32F2F"
+              />{" "}
+              {errores.horaInicio}
             </Text>
           )}
         </View>
 
         <View style={styles.campoMitad}>
           <View style={styles.labelRow}>
-            <FontAwesome name="clock-o" size={13} color="#247F76" style={styles.labelIcon} />
-            <Text style={styles.etiqueta}>Hora fin *</Text>
+            <FontAwesome
+              name="clock-o"
+              size={13}
+              color="#247F76"
+              style={styles.labelIcon}
+            />
+            <Text style={styles.etiqueta}>
+              Hora de fin *
+            </Text>
           </View>
 
-          <SelectorHora
-            value={horaFin}
-            min={horaInicio || undefined}
-            onChange={(nuevaHora) => {
-              setHoraFin(nuevaHora);
-              setErrores((prev) => {
-                const copia = { ...prev };
-                delete copia.horaFin;
-                return copia;
-              });
-            }}
-            placeholder="10:30"
-          />
+          <View style={styles.controlHora}>
+            <SelectorHora
+              value={horaFin}
+              min={horaInicio || undefined}
+              onChange={(nuevaHora) => {
+                setHoraFin(nuevaHora);
+                limpiarError("horaFin");
+              }}
+              placeholder="10:30"
+            />
+          </View>
 
-          {errores.horaFin && (
+          {!!errores.horaFin && (
             <Text style={styles.errorTexto}>
-              <FontAwesome name="exclamation-circle" size={11} color="#D32F2F" /> {errores.horaFin}
+              <FontAwesome
+                name="exclamation-circle"
+                size={11}
+                color="#D32F2F"
+              />{" "}
+              {errores.horaFin}
             </Text>
           )}
         </View>
       </View>
 
+      {/* SALAS Y EQUIPOS */}
       {!!doctorId && (
         <View style={styles.seccion}>
           <View style={styles.labelRow}>
-            <FontAwesome name="building-o" size={13} color="#247F76" style={styles.labelIcon} />
-            <Text style={styles.etiqueta}>Sala (asignadas al doctor)</Text>
+            <FontAwesome
+              name="building-o"
+              size={13}
+              color="#247F76"
+              style={styles.labelIcon}
+            />
+            <Text style={styles.etiqueta}>
+              Sala (asignadas al doctor)
+            </Text>
           </View>
 
           {salasDoctor.length === 0 ? (
-            <Text style={ex.ayuda}>Este doctor no tiene salas asignadas. Pide a coordinación que se las asigne.</Text>
+            <Text style={ex.ayuda}>
+              Este doctor no tiene salas asignadas. Pide a
+              coordinación que se las asigne.
+            </Text>
           ) : (
             <View style={ex.chips}>
               {salasDoctor.map((a) => (
                 <Pressable
                   key={a.sala_id_FK}
-                  onPress={() => setSalaId(salaId === a.sala_id_FK ? null : a.sala_id_FK)}
-                  style={[ex.chip, salaId === a.sala_id_FK && ex.chipActivo]}
+                  onPress={() =>
+                    setSalaId(
+                      salaId === a.sala_id_FK
+                        ? null
+                        : a.sala_id_FK
+                    )
+                  }
+                  style={[
+                    ex.chip,
+                    salaId === a.sala_id_FK &&
+                      ex.chipActivo,
+                  ]}
                 >
-                  <Text style={[ex.chipTexto, salaId === a.sala_id_FK && ex.chipTextoActivo]}>{a.sala_nombre}</Text>
+                  <Text
+                    style={[
+                      ex.chipTexto,
+                      salaId === a.sala_id_FK &&
+                        ex.chipTextoActivo,
+                    ]}
+                  >
+                    {a.sala_nombre}
+                  </Text>
                 </Pressable>
               ))}
             </View>
@@ -561,33 +799,72 @@ export default function CrearCita() {
 
           {horariosSala.map((a) => (
             <Text key={a.id_PK} style={ex.ayuda}>
-              Horario: {nombreDia(a.dia_semana)} {hhmm(a.hora_inicio)} – {hhmm(a.hora_fin)}
+              Horario: {nombreDia(a.dia_semana)}{" "}
+              {hhmm(a.hora_inicio)} – {hhmm(a.hora_fin)}
             </Text>
           ))}
-          {!!errores.sala && <Text style={styles.errorTexto}>{errores.sala}</Text>}
+
+          {!!errores.sala && (
+            <Text style={styles.errorTexto}>
+              {errores.sala}
+            </Text>
+          )}
 
           {!!salaId && (
             <>
-              <Pressable style={ex.toggle} onPress={() => setRequiereEquipo((v) => !v)}>
-                <View style={[ex.check, requiereEquipo && ex.checkActivo]}>
-                  {requiereEquipo && <Text style={ex.checkMark}>Equipo requerido</Text>}
+              <Pressable
+                style={ex.toggle}
+                onPress={() =>
+                  setRequiereEquipo((valor) => !valor)
+                }
+              >
+                <View
+                  style={[
+                    ex.check,
+                    requiereEquipo && ex.checkActivo,
+                  ]}
+                >
+                  {requiereEquipo && (
+                    <FontAwesome
+                      name="check"
+                      size={12}
+                      color="#FFFFFF"
+                    />
+                  )}
                 </View>
-                <Text style={styles.etiqueta}>La cita requiere tomar equipo de la sala</Text>
+
+                <Text style={styles.etiqueta}>
+                  La cita requiere tomar equipo de la sala
+                </Text>
               </Pressable>
 
               {requiereEquipo && (
                 <>
                   {equipos.length === 0 ? (
-                    <Text style={ex.ayuda}>Esta sala no tiene equipos registrados.</Text>
+                    <Text style={ex.ayuda}>
+                      Esta sala no tiene equipos registrados.
+                    </Text>
                   ) : (
                     <View style={ex.chips}>
                       {equipos.map((e) => (
                         <Pressable
                           key={e.id_PK}
-                          onPress={() => setEquipoId(e.id_PK)}
-                          style={[ex.chip, equipoId === e.id_PK && ex.chipActivo]}
+                          onPress={() =>
+                            setEquipoId(e.id_PK)
+                          }
+                          style={[
+                            ex.chip,
+                            equipoId === e.id_PK &&
+                              ex.chipActivo,
+                          ]}
                         >
-                          <Text style={[ex.chipTexto, equipoId === e.id_PK && ex.chipTextoActivo]}>
+                          <Text
+                            style={[
+                              ex.chipTexto,
+                              equipoId === e.id_PK &&
+                                ex.chipTextoActivo,
+                            ]}
+                          >
                             {e.nombre_equipo}
                             {e.estado ? ` · ${e.estado}` : ""}
                           </Text>
@@ -595,18 +872,31 @@ export default function CrearCita() {
                       ))}
                     </View>
                   )}
-                  {!!errores.equipo && <Text style={styles.errorTexto}>{errores.equipo}</Text>}
 
-                  <Text style={[styles.etiqueta, { marginTop: 10 }]}>Acción a realizar con el equipo</Text>
+                  {!!errores.equipo && (
+                    <Text style={styles.errorTexto}>
+                      {errores.equipo}
+                    </Text>
+                  )}
+
+                  <Text style={[styles.etiqueta, styles.etiquetaAccion]}>
+                    Acción a realizar con el equipo
+                  </Text>
+
                   <TextInput
                     style={styles.input}
                     value={accionEquipo}
                     onChangeText={setAccionEquipo}
-                    placeholder="Ej. Electrocardiograma, toma de rayos X, ultrasonido..."
+                    placeholder="Ej. Electrocardiograma, ultrasonido..."
                     placeholderTextColor="#8A9A98"
                     maxLength={250}
                   />
-                  {!!errores.accion && <Text style={styles.errorTexto}>{errores.accion}</Text>}
+
+                  {!!errores.accion && (
+                    <Text style={styles.errorTexto}>
+                      {errores.accion}
+                    </Text>
+                  )}
                 </>
               )}
             </>
@@ -614,10 +904,18 @@ export default function CrearCita() {
         </View>
       )}
 
+      {/* MOTIVO */}
       <View style={styles.seccion}>
         <View style={styles.labelRow}>
-          <FontAwesome name="stethoscope" size={13} color="#247F76" style={styles.labelIcon} />
-          <Text style={styles.etiqueta}>Motivo de consulta</Text>
+          <FontAwesome
+            name="stethoscope"
+            size={13}
+            color="#247F76"
+            style={styles.labelIcon}
+          />
+          <Text style={styles.etiqueta}>
+            Motivo de consulta
+          </Text>
         </View>
 
         <TextInput
@@ -630,10 +928,18 @@ export default function CrearCita() {
         />
       </View>
 
+      {/* NOTAS */}
       <View style={styles.seccion}>
         <View style={styles.labelRow}>
-          <FontAwesome name="pencil-square-o" size={13} color="#247F76" style={styles.labelIcon} />
-          <Text style={styles.etiqueta}>Notas adicionales</Text>
+          <FontAwesome
+            name="pencil-square-o"
+            size={13}
+            color="#247F76"
+            style={styles.labelIcon}
+          />
+          <Text style={styles.etiqueta}>
+            Notas adicionales
+          </Text>
         </View>
 
         <TextInput
@@ -649,6 +955,7 @@ export default function CrearCita() {
         />
       </View>
 
+      {/* BOTÓN GUARDAR */}
       <Pressable
         style={({ pressed }) => [
           styles.botonCrear,
@@ -662,352 +969,509 @@ export default function CrearCita() {
           <ActivityIndicator color="#FFFFFF" />
         ) : (
           <View style={styles.botonCrearContent}>
-            <FontAwesome name="plus-circle" size={16} color="#FFFFFF" style={{ marginRight: 8 }} />
-            <Text style={styles.textoBoton}>Guardar y Sincronizar Cita</Text>
+            <FontAwesome
+              name="plus-circle"
+              size={16}
+              color="#FFFFFF"
+              style={{ marginRight: 8 }}
+            />
+            <Text style={styles.textoBoton}>
+              Guardar y Sincronizar Cita
+            </Text>
           </View>
         )}
       </Pressable>
 
+      {/* BOTÓN CANCELAR */}
       <Pressable
         style={styles.botonCancelar}
         onPress={() => router.back()}
         disabled={guardando}
       >
-        <Text style={styles.textoCancelar}>Cancelar</Text>
+        <Text style={styles.textoCancelar}>
+          Cancelar
+        </Text>
       </Pressable>
     </ScrollView>
   );
 }
 
-const createStyles = (c: Theme) => {
+const createStyles = (c: Theme, compacto: boolean) => {
   const isDark = c.mode === "dark";
+
   const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: c.bg,
-  },
+    container: {
+      flex: 1,
+      backgroundColor: c.bg,
+    },
 
-  contenido: {
-    padding: 24,
-    paddingBottom: 50,
-    maxWidth: 720,
-    width: "100%",
-    alignSelf: "center",
-  },
+    contenido: {
+      paddingHorizontal: compacto ? 14 : 24,
+      paddingTop: compacto ? 18 : 24,
+      paddingBottom: 40,
+      maxWidth: 760,
+      width: "100%",
+      alignSelf: "center",
+    },
 
-  cargando: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: c.bg,
-  },
+    cargando: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: c.bg,
+    },
 
-  textoCargando: {
-    marginTop: 12,
-    color: "#5F716E",
-    fontSize: 14,
-    fontWeight: "600",
-  },
+    textoCargando: {
+      marginTop: 12,
+      color: c.text,
+      fontSize: 14,
+      fontWeight: "600",
+    },
 
-  encabezado: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 22,
-  },
+    encabezado: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      marginBottom: 22,
+      width: "100%",
+    },
 
-  botonRegresar: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: c.card,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 14,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
+    encabezadoTexto: {
+      flex: 1,
+      minWidth: 0,
+    },
 
-  titulo: {
-    fontSize: 26,
-    fontWeight: "900",
-    color: c.text,
-  },
+    botonRegresar: {
+      width: 42,
+      height: 42,
+      flexShrink: 0,
+      borderRadius: 12,
+      backgroundColor: c.card,
+      justifyContent: "center",
+      alignItems: "center",
+      marginRight: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
 
-  subtitulo: {
-    marginTop: 3,
-    fontSize: 13,
-    color: "#71817F",
-  },
+    titulo: {
+      fontSize: compacto ? 23 : 26,
+      fontWeight: "900",
+      color: c.text,
+      flexWrap: "wrap",
+    },
 
-  syncCard: {
-    flexDirection: "row",
-    backgroundColor: isDark ? "rgba(8,191,164,0.18)" : "#E2F4F0",
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#BDE2D9",
-    marginBottom: 24,
-    alignItems: "flex-start",
-  },
+    subtitulo: {
+      marginTop: 4,
+      fontSize: compacto ? 12 : 13,
+      color: c.text,
+      opacity: 0.7,
+      lineHeight: 19,
+      flexWrap: "wrap",
+    },
 
-  syncIcon: {
-    marginRight: 12,
-    marginTop: 2,
-  },
+    syncCard: {
+      flexDirection: "row",
+      backgroundColor: isDark
+        ? "rgba(8,191,164,0.18)"
+        : "#E2F4F0",
+      borderRadius: 14,
+      padding: compacto ? 13 : 16,
+      borderWidth: 1,
+      borderColor: isDark ? "#286C63" : "#BDE2D9",
+      marginBottom: 24,
+      alignItems: "flex-start",
+      width: "100%",
+    },
 
-  syncTextContainer: {
-    flex: 1,
-  },
+    syncIcon: {
+      marginRight: 10,
+      marginTop: 2,
+      flexShrink: 0,
+    },
 
-  syncTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: c.primary,
-    marginBottom: 4,
-  },
+    syncTextContainer: {
+      flex: 1,
+      minWidth: 0,
+    },
 
-  syncDescription: {
-    fontSize: 12,
-    color: "#3F645E",
-    lineHeight: 18,
-  },
+    syncTitle: {
+      fontSize: 13,
+      fontWeight: "800",
+      color: c.primary,
+      marginBottom: 4,
+    },
 
-  seccion: {
-    marginBottom: 20,
-  },
+    syncDescription: {
+      fontSize: 12,
+      color: isDark ? c.text : "#3F645E",
+      lineHeight: 18,
+      flexWrap: "wrap",
+    },
 
-  labelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
+    seccion: {
+      marginBottom: 20,
+      width: "100%",
+      minWidth: 0,
+    },
 
-  labelIcon: {
-    marginRight: 7,
-  },
+    labelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 8,
+      flexWrap: "wrap",
+    },
 
-  etiqueta: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#294B47",
-  },
+    labelIcon: {
+      marginRight: 7,
+      flexShrink: 0,
+    },
 
-  selector: {
-    minHeight: 48,
-    backgroundColor: c.card,
-    borderWidth: 1,
-    borderColor: "#D8E5E2",
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+    etiqueta: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: c.text,
+      flexShrink: 1,
+    },
 
-  inputError: {
-    borderColor: "#D32F2F",
-    backgroundColor: "#FFF8F8",
-  },
+    etiquetaAccion: {
+      marginTop: 12,
+      marginBottom: 8,
+    },
 
-  errorTexto: {
-    marginTop: 6,
-    color: "#D32F2F",
-    fontSize: 12,
-    fontWeight: "600",
-  },
+    selector: {
+      minHeight: 48,
+      width: "100%",
+      backgroundColor: c.card,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+    },
 
-  textoSelector: {
-    color: "#294B47",
-    fontSize: 14,
-    fontWeight: "600",
-    flex: 1,
-  },
+    inputError: {
+      borderColor: "#D32F2F",
+      backgroundColor: isDark
+        ? "rgba(211,47,47,0.10)"
+        : "#FFF8F8",
+    },
 
-  placeholder: {
-    color: "#8A9A98",
-    fontSize: 14,
-    flex: 1,
-  },
+    errorTexto: {
+      marginTop: 6,
+      color: "#D32F2F",
+      fontSize: 12,
+      fontWeight: "600",
+      lineHeight: 17,
+      flexWrap: "wrap",
+    },
 
-  lista: {
-    marginTop: 6,
-    backgroundColor: c.card,
-    borderWidth: 1,
-    borderColor: "#D8E5E2",
-    borderRadius: 12,
-    overflow: "hidden",
-  },
+    textoSelector: {
+      color: c.text,
+      fontSize: 14,
+      fontWeight: "600",
+      flex: 1,
+      minWidth: 0,
+    },
 
-  opcion: {
-    padding: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EDF2F1",
-  },
+    placeholder: {
+      color: "#8A9A98",
+      fontSize: 14,
+      flex: 1,
+      minWidth: 0,
+    },
 
-  opcionNombre: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#294B47",
-  },
+    lista: {
+      marginTop: 6,
+      backgroundColor: c.card,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 12,
+      overflow: "hidden",
+      width: "100%",
+    },
 
-  opcionDetalle: {
-    marginTop: 3,
-    fontSize: 12,
-    color: "#71817F",
-  },
+    opcion: {
+      padding: 14,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+    },
 
-  listaVacia: {
-    padding: 16,
-    color: "#71817F",
-    textAlign: "center",
-    fontSize: 13,
-  },
+    opcionNombre: {
+      fontSize: 14,
+      fontWeight: "700",
+      color: c.text,
+    },
 
-  input: {
-    minHeight: 48,
-    backgroundColor: c.card,
-    borderWidth: 1,
-    borderColor: "#D8E5E2",
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    fontSize: 14,
-    color: "#294B47",
-  },
+    opcionDetalle: {
+      marginTop: 3,
+      fontSize: 12,
+      color: c.text,
+      opacity: 0.7,
+    },
 
-  ayuda: {
-    marginTop: 5,
-    fontSize: 12,
-    color: "#81908E",
-  },
+    listaVacia: {
+      padding: 16,
+      color: c.text,
+      textAlign: "center",
+      fontSize: 13,
+    },
 
-  fila: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 20,
-  },
+    input: {
+      minHeight: 48,
+      width: "100%",
+      backgroundColor: c.card,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: Platform.OS === "web" ? 12 : 10,
+      fontSize: 14,
+      color: c.text,
+      ...(Platform.OS === "web"
+        ? ({ outlineStyle: "none" } as any)
+        : {}),
+    },
 
-  campoMitad: {
-    flex: 1,
-  },
+    controlCompleto: {
+      width: "100%",
+      minWidth: 0,
+    },
 
-  textArea: {
-    minHeight: 96,
-    paddingTop: 12,
-  },
+    ayuda: {
+      marginTop: 5,
+      fontSize: 12,
+      color: c.text,
+      opacity: 0.65,
+      lineHeight: 17,
+    },
 
-  botonCrear: {
-    height: 50,
-    borderRadius: 13,
-    backgroundColor: c.primary,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 10,
-  },
+    // En móvil los horarios se apilan.
+    // En tablet y escritorio se muestran en dos columnas.
+    fila: {
+      flexDirection: compacto ? "column" : "row",
+      flexWrap: "wrap",
+      gap: compacto ? 16 : 14,
+      marginBottom: 20,
+      width: "100%",
+      alignItems: "flex-start",
+    },
 
-  botonCrearContent: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+    campoMitad: {
+      width: compacto ? "100%" : undefined,
+      flex: compacto ? undefined : 1,
+      minWidth: 0,
+    },
 
-  botonPresionado: {
-    backgroundColor: "#1D6760",
-  },
+    // El selector de hora ocupa todo el ancho de su columna.
+    controlHora: {
+      width: "100%",
+      minWidth: 0,
+      alignSelf: "stretch",
+    },
 
-  botonDeshabilitado: {
-    opacity: 0.65,
-  },
+    textArea: {
+      minHeight: 100,
+      paddingTop: 12,
+      ...(Platform.OS === "web"
+        ? ({ resize: "vertical" } as any)
+        : {}),
+    },
 
-  textoBoton: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800",
-  },
+    botonCrear: {
+      minHeight: 50,
+      width: "100%",
+      borderRadius: 13,
+      backgroundColor: c.primary,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      marginTop: 8,
+    },
 
-  botonCancelar: {
-    height: 48,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 8,
-  },
+    botonCrearContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      flexWrap: "wrap",
+    },
 
-  textoCancelar: {
-    color: "#647572",
-    fontSize: 14,
-    fontWeight: "700",
-  },
+    botonPresionado: {
+      backgroundColor: "#1D6760",
+    },
 
-  deniedContainer: {
-    flex: 1,
-    backgroundColor: c.bg,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
+    botonDeshabilitado: {
+      opacity: 0.65,
+    },
 
-  deniedCard: {
-    width: "100%",
-    maxWidth: 480,
-    backgroundColor: c.card,
-    borderRadius: 24,
-    padding: 32,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: c.border,
-    ...sombra({ color: "#000000", x: 0, y: 8, opacity: 0.06, radius: 16, elevation: 4 }),
-  },
+    textoBoton: {
+      color: "#FFFFFF",
+      fontSize: compacto ? 13 : 15,
+      fontWeight: "800",
+      textAlign: "center",
+      flexShrink: 1,
+    },
 
-  deniedIconBox: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: isDark ? "rgba(248,113,113,0.18)" : "#FFF5F5",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: "#FAD2CE",
-  },
+    botonCancelar: {
+      minHeight: 48,
+      width: "100%",
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: 8,
+    },
 
-  deniedTitle: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: c.text,
-  },
+    textoCancelar: {
+      color: c.text,
+      opacity: 0.75,
+      fontSize: 14,
+      fontWeight: "700",
+    },
 
-  deniedSubtitle: {
-    fontSize: 14,
-    color: "#718581",
-    textAlign: "center",
-    lineHeight: 22,
-    marginBottom: 26,
-  },
+    deniedContainer: {
+      flex: 1,
+      backgroundColor: c.bg,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: compacto ? 16 : 24,
+    },
 
-  deniedButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.primary,
-    paddingVertical: 13,
-    paddingHorizontal: 22,
-    borderRadius: 14,
-  },
+    deniedCard: {
+      width: "100%",
+      maxWidth: 480,
+      backgroundColor: c.card,
+      borderRadius: 24,
+      padding: compacto ? 22 : 32,
+      alignItems: "center",
+      borderWidth: 1,
+      borderColor: c.border,
+      ...sombra({
+        color: "#000000",
+        x: 0,
+        y: 8,
+        opacity: 0.06,
+        radius: 16,
+        elevation: 4,
+      }),
+    },
 
-  deniedButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "800",
-  },
-});
-const ex = StyleSheet.create({
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: "#247F76", backgroundColor: c.card },
-  chipActivo: { backgroundColor: c.primary },
-  chipTexto: { fontSize: 12, fontWeight: "700", color: c.primary },
-  chipTextoActivo: { color: "#FFFFFF" },
-  ayuda: { fontSize: 12, color: "#6F8581", marginTop: 6 },
-  toggle: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 },
-  check: { width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: "#247F76", alignItems: "center", justifyContent: "center" },
-  checkActivo: { backgroundColor: c.primary },
-  checkMark: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
-});
+    deniedIconBox: {
+      width: 68,
+      height: 68,
+      borderRadius: 34,
+      backgroundColor: isDark
+        ? "rgba(248,113,113,0.18)"
+        : "#FFF5F5",
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 20,
+      borderWidth: 1,
+      borderColor: "#FAD2CE",
+    },
+
+    deniedTitle: {
+      fontSize: 22,
+      fontWeight: "900",
+      color: c.text,
+      textAlign: "center",
+    },
+
+    deniedSubtitle: {
+      fontSize: 14,
+      color: c.text,
+      opacity: 0.7,
+      textAlign: "center",
+      lineHeight: 22,
+      marginTop: 8,
+      marginBottom: 26,
+    },
+
+    deniedButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+      paddingVertical: 13,
+      paddingHorizontal: 22,
+      borderRadius: 14,
+    },
+
+    deniedButtonText: {
+      color: "#FFFFFF",
+      fontSize: 14,
+      fontWeight: "800",
+    },
+  });
+
+  const ex = StyleSheet.create({
+    chips: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      marginTop: 8,
+      width: "100%",
+    },
+
+    chip: {
+      maxWidth: "100%",
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: "#247F76",
+      backgroundColor: c.card,
+    },
+
+    chipActivo: {
+      backgroundColor: c.primary,
+    },
+
+    chipTexto: {
+      fontSize: 12,
+      fontWeight: "700",
+      color: c.primary,
+      flexShrink: 1,
+    },
+
+    chipTextoActivo: {
+      color: "#FFFFFF",
+    },
+
+    ayuda: {
+      fontSize: 12,
+      color: c.text,
+      opacity: 0.7,
+      marginTop: 6,
+      lineHeight: 18,
+    },
+
+    toggle: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginTop: 14,
+      width: "100%",
+      flexWrap: "wrap",
+    },
+
+    check: {
+      width: 22,
+      height: 22,
+      borderRadius: 5,
+      borderWidth: 2,
+      borderColor: "#247F76",
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+    },
+
+    checkActivo: {
+      backgroundColor: c.primary,
+    },
+  });
+
   return { styles, ex };
 };

@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useMemo,  useEffect, useState  } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -13,6 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useAppAlert } from "../../context/AppAlertContext";
 import { useAuth } from "../../context/AuthContext";
 import { useGoogleCalendar } from "../../context/CalendarContext";
 import { useNotifications } from "../../context/NotificationsContext";
@@ -43,6 +43,7 @@ interface Paciente {
 export default function MisConsultasScreen() {
   const c = useTheme();
   const styles = useMemo(() => createStyles(c), [c]);
+  const showAlert = useAppAlert();
   const { token } = useAuth();
   const { messages } = useNotifications();
   const {
@@ -196,23 +197,27 @@ export default function MisConsultasScreen() {
           {}, 
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        alert("Éxito: La cita se ha terminado correctamente.");
+        showAlert(
+          "Cita terminada",
+          "La cita se ha terminado correctamente.",
+          undefined,
+          "success"
+        );
         cargarDatos();
       } catch (e: any) {
-        alert("Error: " + (e?.response?.data?.detail || "No se pudo terminar la cita."));
+        showAlert(
+          "No se pudo terminar la cita",
+          e?.response?.data?.detail || "Intenta nuevamente.",
+          undefined,
+          "error"
+        );
       }
     };
 
-    if (typeof window !== 'undefined' && window.confirm) {
-      if (window.confirm("¿Marcar esta cita como completada?")) {
-        ejecutarTerminar();
-      }
-    } else {
-      Alert.alert("Terminar Cita", "¿Marcar esta cita como completada?", [
+    showAlert("Terminar cita", "¿Marcar esta cita como completada?", [
         { text: "Cancelar", style: "cancel" },
         { text: "Sí, terminar", onPress: ejecutarTerminar },
-      ]);
-    }
+      ], "confirmation");
   };
 
   return (

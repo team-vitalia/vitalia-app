@@ -2,8 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { useAppAlert } from "../../context/AppAlertContext";
 import {
   Aviso,
   Boton,
@@ -43,6 +44,7 @@ const aEntregar = (d: DisponibilidadItem) =>
   Math.min(d.cantidad_pendiente, d.stock_disponible);
 
 export default function Dispensacion() {
+  const showAlert = useAppAlert();
   const [recetas, setRecetas] = useState<RecetaPendiente[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -109,9 +111,11 @@ export default function Dispensacion() {
     if (!permission?.granted) {
       const { granted } = await requestPermission();
       if (!granted) {
-        Alert.alert(
+        showAlert(
           "Permiso denegado",
           "Necesitamos acceso a la cámara para escanear el QR.",
+          undefined,
+          "error"
         );
         return;
       }
@@ -384,9 +388,11 @@ export default function Dispensacion() {
                     setConfirmar(recetaEnLista);
                     setRecetaEscaneada(null);
                   } else {
-                    Alert.alert(
+                    showAlert(
                       "Aviso",
                       "Esta receta no está en la lista de pendientes. Actualiza la pantalla.",
+                      undefined,
+                      "warning"
                     );
                   }
                 }}

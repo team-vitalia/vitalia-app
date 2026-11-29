@@ -6,18 +6,18 @@ import {
   View,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   ScrollView,
   Linking,
-  Platform,
 } from "react-native";
 import { FontAwesome } from "@expo/vector-icons";
 
+import { useAppAlert } from "../context/AppAlertContext";
 import { useGoogleCalendar } from "../context/CalendarContext";
 
 export default function CalendarTestScreen() {
   const c = useTheme();
   const styles = useMemo(() => createStyles(c), [c]);
+  const showAlert = useAppAlert();
   const {
     isCalendarConnected,
     cargando,
@@ -34,9 +34,12 @@ export default function CalendarTestScreen() {
   const mostrarMensaje = (texto: string, error: boolean = false) => {
     setMensajeEstado(texto);
     setEsError(error);
-    if (Platform.OS !== "web") {
-      Alert.alert(error ? "Error" : "Google Calendar", texto);
-    }
+    showAlert(
+      error ? "Error" : "Google Calendar",
+      texto,
+      undefined,
+      error ? "error" : "success"
+    );
   };
 
   const handleCrearCitaPrueba = async () => {

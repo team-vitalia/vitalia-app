@@ -1,9 +1,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme, type Theme } from "../../../theme/theme";
+import { useAppAlert } from "../../../context/AppAlertContext";
 import {
     ActivityIndicator,
-    Alert,
     Modal,
     ScrollView,
     StyleSheet,
@@ -43,6 +43,7 @@ export default function EspecialidadesScreen() {
     const c = useTheme();
     const styles = useMemo(() => createStyles(c), [c]);
     const router = useRouter();
+    const showAlert = useAppAlert();
     const { token } = useAuth();
 
     const [especialidades, setEspecialidades] = useState<Especialidad[]>([]);
@@ -58,34 +59,11 @@ export default function EspecialidadesScreen() {
         useState<Especialidad | null>(null);
     const [eliminando, setEliminando] = useState(false);
     const [error, setError] = useState("");
-    const [modalBloqueo, setModalBloqueo] = useState(false);
-    const [mensajeBloqueo, setMensajeBloqueo] = useState("");
-    const [alerta, setAlerta] = useState({
-    visible: false,
-        titulo: "",
-        mensaje: "",
-        tipo: "exito" as "exito" | "error",
-    });
-
-    const mostrarAlerta = (
+    const mostrarAlerta = useCallback((
         titulo: string,
         mensaje: string,
         tipo: "exito" | "error" = "exito"
-    ) => {
-        setAlerta({
-            visible: true,
-            titulo,
-            mensaje,
-            tipo,
-        });
-    };
-
-    const cerrarAlerta = () => {
-        setAlerta((actual) => ({
-            ...actual,
-            visible: false,
-        }));
-    };
+    ) => showAlert(titulo, mensaje, undefined, tipo === "error" ? "error" : "success"), [showAlert]);
     const cargarEspecialidades = useCallback(async () => {
         if (!token) {
             mostrarAlerta(
@@ -116,7 +94,7 @@ export default function EspecialidadesScreen() {
         } finally {
             setCargando(false);
         }
-    }, [token]);
+    }, [token, mostrarAlerta]);
 
     useEffect(() => {
         cargarEspecialidades();
@@ -217,7 +195,7 @@ export default function EspecialidadesScreen() {
         especialidad: Especialidad
     ) => {
         if (!token) {
-            Alert.alert("Sesión", "Inicia sesión nuevamente.");
+            showAlert("Sesión", "Inicia sesión nuevamente.", undefined, "error");
             return;
         }
 
@@ -241,10 +219,12 @@ export default function EspecialidadesScreen() {
                 respuesta.data?.tiene_doctores === true;
 
             if (tieneDoctores) {
-                setMensajeBloqueo(
-                    "No se puede eliminar esta especialidad porque hay uno o más doctores que la tienen asignada."
+                showAlert(
+                    "No se puede eliminar",
+                    "Hay uno o más doctores con esta especialidad asignada. Primero debes asegurarte de que ningún doctor la tenga asignada.",
+                    undefined,
+                    "warning"
                 );
-                setModalBloqueo(true);
                 return;
             }
 
@@ -258,10 +238,12 @@ export default function EspecialidadesScreen() {
                 e?.response?.data || e
             );
 
-            Alert.alert(
+            showAlert(
                 "Error",
                 e?.response?.data?.detail ||
-                    "No se pudo verificar si hay doctores asignados."
+                    "No se pudo verificar si hay doctores asignados.",
+                undefined,
+                "error"
             );
         }
     };
@@ -603,96 +585,6 @@ export default function EspecialidadesScreen() {
                                 )}
                             </TouchableOpacity>
                         </View>
-                    </View>
-                </View>
-            </Modal>
-            <Modal
-                transparent
-                visible={modalBloqueo}
-                animationType="fade"
-                onRequestClose={() => setModalBloqueo(false)}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalCard}>
-                        <View style={styles.modalIcon}>
-                            <Text style={styles.modalIconText}>!</Text>
-                        </View>
-
-                        <Text style={styles.modalTitle}>
-                            No se puede eliminar
-                        </Text>
-
-                        <Text style={styles.modalMessage}>
-                            {mensajeBloqueo}
-                        </Text>
-
-                        <View style={styles.modalInfo}>
-                            <Text style={styles.modalInfoText}>
-                                Para eliminar esta especialidad, primero debes
-                                asegurarte de que ningún doctor la tenga asignada.
-                            </Text>
-                        </View>
-
-                        <TouchableOpacity
-                            onPress={() => setModalBloqueo(false)}
-                            style={styles.modalButton}
-                            activeOpacity={0.8}
-                        >
-                            <Text style={styles.modalButtonText}>
-                                Entendido
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
-            <Modal
-                visible={alerta.visible}
-                transparent={true}
-                animationType="fade"
-                statusBarTranslucent={true}
-                presentationStyle="overFullScreen"
-                onRequestClose={cerrarAlerta}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalCard}>
-                        <View
-                            style={[
-                                styles.modalIcon,
-                                alerta.tipo === "error" && {
-                                    backgroundColor: "#FCECEC",
-                                    borderColor: "#F5D0D0",
-                                },
-                            ]}
-                        >
-                            <Text
-                                style={[
-                                    styles.modalIconText,
-                                    alerta.tipo === "error" && {
-                                        color: "#B42318",
-                                    },
-                                ]}
-                            >
-                                {alerta.tipo === "exito" ? "Operación correcta" : "Atención"}
-                            </Text>
-                        </View>
-
-                        <Text style={styles.modalTitle}>
-                            {alerta.titulo}
-                        </Text>
-
-                        <Text style={styles.modalMessage}>
-                            {alerta.mensaje}
-                        </Text>
-
-                        <TouchableOpacity
-                            onPress={cerrarAlerta}
-                            style={styles.modalButton}
-                            activeOpacity={0.8}
-                        >
-                            <Text style={styles.modalButtonText}>
-                                Entendido
-                            </Text>
-                        </TouchableOpacity>
                     </View>
                 </View>
             </Modal>

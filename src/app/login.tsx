@@ -5,7 +5,6 @@ import { ComponentProps, ReactNode, RefObject, forwardRef, useEffect, useMemo, u
 import {
   AccessibilityInfo,
   ActivityIndicator,
-  Alert,
   Animated,
   Easing,
   Image,
@@ -46,6 +45,7 @@ import {
 import * as WebBrowser from "expo-web-browser";
 import * as Google from "expo-auth-session/providers/google";
 import { useAuth } from "../context/AuthContext";
+import { useAppAlert } from "../context/AppAlertContext";
 
 WebBrowser.maybeCompleteAuthSession();
 import { registrarPaciente } from "../services/registroService";
@@ -178,11 +178,6 @@ const getStorage = (): Storage | null => {
     }
   } catch {}
   return null;
-};
-
-// Alert.alert no hace nada en web; allí el error ya se muestra en pantalla
-const avisar = (titulo: string, mensaje: string) => {
-  if (Platform.OS !== "web") Alert.alert(titulo, mensaje);
 };
 
 const irSegunRol = (router: ReturnType<typeof useRouter>, rolId: number | undefined) => {
@@ -1289,6 +1284,12 @@ const createRegStyles = (c: Theme, L: Layout) =>
 
 export default function LoginScreen() {
   const router = useRouter();
+  const showAlert = useAppAlert();
+  const avisar = (
+    titulo: string,
+    mensaje: string,
+    tipo: "success" | "error" | "warning" | "info" = "info"
+  ) => showAlert(titulo, mensaje, undefined, tipo);
   const { login, loginConGoogle, cargando, usuario } = useAuth();
   const L = useLayout();
   const currentTheme = useAppThemeHook();
@@ -1334,12 +1335,12 @@ export default function LoginScreen() {
       const rolId = usuarioLogueado.rol_id ?? usuarioLogueado.rol_id_FK;
       if (!irSegunRol(router, rolId)) {
         setErrorLogin("El usuario no tiene un rol válido.");
-        avisar("Acceso no disponible", "El usuario no tiene un rol válido.");
+        avisar("Acceso no disponible", "El usuario no tiene un rol válido.", "error");
       }
     } catch (err: any) {
       const msg = err.message || "Error al autenticar con Google.";
       setErrorLogin(msg);
-      avisar("Acceso Denegado", msg);
+      avisar("Acceso Denegado", msg, "error");
     }
   };
 
@@ -1412,14 +1413,14 @@ export default function LoginScreen() {
 
     if (!correoLimpio || !passwordLimpia) {
       setErrorLogin("Ingresa tu correo y contraseña.");
-      avisar("Campos incompletos", "Ingresa tu correo y contraseña.");
+      avisar("Campos incompletos", "Ingresa tu correo y contraseña.", "warning");
       return;
     }
 
     const correoValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!correoValido.test(correoLimpio)) {
       setErrorLogin("Ingresa un correo electrónico válido.");
-      avisar("Correo no válido", "Ingresa un correo electrónico válido.");
+      avisar("Correo no válido", "Ingresa un correo electrónico válido.", "warning");
       return;
     }
 
@@ -1444,7 +1445,7 @@ export default function LoginScreen() {
       const rolId = usuarioLogueado.rol_id ?? usuarioLogueado.rol_id_FK;
       if (!irSegunRol(router, rolId)) {
         setErrorLogin("El usuario no tiene un rol válido.");
-        avisar("Acceso no disponible", "El usuario no tiene un rol válido.");
+        avisar("Acceso no disponible", "El usuario no tiene un rol válido.", "error");
       }
     } catch (error: any) {
       console.log("ERROR MOSTRADO EN LOGIN:", error?.message);
@@ -1463,17 +1464,17 @@ export default function LoginScreen() {
           "El acceso a esta clínica ha sido suspendido. Por favor, contacte a soporte o regularice su suscripción.";
         setErrorLogin(mensajeSuspension);
         setModalSuspensionVisible(true);
-        avisar("Clínica Suspendida", mensajeSuspension);
+        avisar("Clínica Suspendida", mensajeSuspension, "warning");
         return;
       }
 
       if (error?.message === "Correo o contraseña incorrectos") {
         setErrorLogin("Correo o contraseña incorrectos.");
-        avisar("Inicio de sesión", "Correo o contraseña incorrectos.");
+        avisar("Inicio de sesión", "Correo o contraseña incorrectos.", "error");
         return;
       }
       setErrorLogin(error?.message || "No se pudo conectar con el servidor.");
-      avisar("Error", error?.message || "No se pudo conectar con el servidor.");
+      avisar("Error", error?.message || "No se pudo conectar con el servidor.", "error");
     }
   };
 

@@ -2,7 +2,6 @@ import { useTheme, type Theme } from "../../../theme/theme";
 import { useMemo,  useEffect, useState  } from "react";
 import {
     ActivityIndicator,
-    Alert,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 
 import { router } from "expo-router";
+import { useAppAlert } from "../../../context/AppAlertContext";
 import { useAuth } from "../../../context/AuthContext";
 import {
     actualizarCola,
@@ -22,6 +22,7 @@ import {
 export default function ListaEsperaScreen() {
   const c = useTheme();
   const styles = useMemo(() => createStyles(c), [c]);
+  const showAlert = useAppAlert();
   const { token } = useAuth();
 
   const [colas, setColas] = useState<Cola[]>([]);
@@ -70,9 +71,11 @@ export default function ListaEsperaScreen() {
     if (!token || !colaSeleccionada) return;
 
     if (!consultorio.trim()) {
-      Alert.alert(
+      showAlert(
         "Consultorio obligatorio",
-        "Escribe el número de consultorio antes de llamar al paciente."
+        "Escribe el número de consultorio antes de llamar al paciente.",
+        undefined,
+        "warning"
       );
       return;
     }
@@ -90,9 +93,11 @@ export default function ListaEsperaScreen() {
       await cargarColas();
     } catch (err: any) {
       console.log("Error al llamar paciente:", err?.response?.data);
-      Alert.alert(
+      showAlert(
         "Error",
-        err?.response?.data?.detail || "No se pudo llamar al paciente."
+        err?.response?.data?.detail || "No se pudo llamar al paciente.",
+        undefined,
+        "error"
       );
     } finally {
       setActualizando(null);

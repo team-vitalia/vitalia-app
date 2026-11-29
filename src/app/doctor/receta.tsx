@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +12,7 @@ import {
 } from "react-native";
 import { AsistenteIAModal } from "../../components/AsistenteIAModal";
 import { MejoraPlanModal } from "../../components/MejoraPlanModal";
+import { useAppAlert } from "../../context/AppAlertContext";
 import { useAuth } from "../../context/AuthContext";
 import { usePlanFeatures } from "../../hooks/usePlanFeatures";
 import { evaluarInteracciones } from "../../services/almacenService";
@@ -42,6 +42,7 @@ interface ItemReceta {
 
 export default function RecetaScreen() {
   const c = useTheme();
+  const showAlert = useAppAlert();
   const styles = useMemo(() => createStyles(c), [c]);
   const {
     pacienteId,
@@ -141,9 +142,11 @@ export default function RecetaScreen() {
   const agregarMedicamento = () => {
     if (!medicamentoSeleccionado) return;
     if (!dosis || !frecuencia || !duracion || !cantidad) {
-      Alert.alert(
+      showAlert(
         "Faltan datos",
         "Por favor llena todos los campos del medicamento.",
+        undefined,
+        "warning"
       );
       return;
     }

@@ -3,7 +3,6 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   SafeAreaView,
   StatusBar,
@@ -12,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useAppAlert } from "../context/AppAlertContext";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationsContext";
 import api from "../services/api";
@@ -35,6 +35,7 @@ export default function NotificationsScreen() {
   const isDark = c.mode === "dark";
   const styles = useMemo(() => createStyles(c), [c]);
   const router = useRouter();
+  const showAlert = useAppAlert();
   const { token } = useAuth();
   const { messages, status, pushSupported, subscribeToPush, refetchUnreadCount } = useNotifications();
   const [pushActivo, setPushActivo] = useState(false);
@@ -137,9 +138,11 @@ export default function NotificationsScreen() {
         void refetchUnreadCount();
       }
     } catch (err: any) {
-      Alert.alert(
+      showAlert(
         "Error",
-        err?.response?.data?.detail || "No se pudieron marcar como leídas."
+        err?.response?.data?.detail || "No se pudieron marcar como leídas.",
+        undefined,
+        "error"
       );
     } finally {
       setProcesandoAccion(false);
@@ -162,9 +165,11 @@ export default function NotificationsScreen() {
         void refetchUnreadCount();
       }
     } catch (err: any) {
-      Alert.alert(
+      showAlert(
         "Error",
-        err?.response?.data?.detail || "No fue posible actualizar las notificaciones."
+        err?.response?.data?.detail || "No fue posible actualizar las notificaciones.",
+        undefined,
+        "error"
       );
     } finally {
       setProcesandoAccion(false);
@@ -187,9 +192,11 @@ export default function NotificationsScreen() {
         void refetchUnreadCount();
       }
     } catch (err: any) {
-      Alert.alert(
+      showAlert(
         "Error",
-        err?.response?.data?.detail || "No se pudieron eliminar las notificaciones."
+        err?.response?.data?.detail || "No se pudieron eliminar las notificaciones.",
+        undefined,
+        "error"
       );
     } finally {
       setProcesandoAccion(false);
@@ -209,9 +216,11 @@ export default function NotificationsScreen() {
         void refetchUnreadCount();
       }
     } catch (err: any) {
-      Alert.alert(
+      showAlert(
         "Error",
-        err?.response?.data?.detail || "No se pudo eliminar la notificación."
+        err?.response?.data?.detail || "No se pudo eliminar la notificación.",
+        undefined,
+        "error"
       );
     }
   };

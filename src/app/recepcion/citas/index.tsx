@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -12,9 +12,11 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import SelectorFecha from "../../../components/SelectorFecha";
 import SelectorHora from "../../../components/SelectorHora";
+import { useAppAlert } from "../../../context/AppAlertContext";
 import { useAuth } from "../../../context/AuthContext";
 import { useGoogleCalendar } from "../../../context/CalendarContext";
 import { useNotifications } from "../../../context/NotificationsContext";
@@ -62,10 +64,21 @@ interface Doctor {
 
 type FiltroTemporal = "todas" | "hoy" | "semana" | "fecha";
 
+type DialogAction = {
+  label: string;
+  onPress?: () => void;
+  variant?: "cancel" | "destructive";
+};
+
+const fechaLocalISO = (fecha: Date) =>
+  `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
 
 export default function CitasScreen() {
   const c = useTheme();
   const { styles, ex2 } = useMemo(() => createStyles(c), [c]);
+  const { width: screenWidth } = useWindowDimensions();
+  const isCompact = screenWidth < 520;
+  const showAlert = useAppAlert();
   const { token, usuario, cargando: cargandoAuth } = useAuth();
   const rolId = usuario?.rol_id ?? usuario?.rol_id_FK;
   const { messages } = useNotifications();
@@ -106,6 +119,22 @@ export default function CitasScreen() {
   const [citaAEliminar, setCitaAEliminar] = useState<Cita | null>(null);
   const [eliminando, setEliminando] = useState(false);
 
+  const showDialog = (
+    title: string,
+    message: string,
+    variant: "success" | "error" | "warning" | "info" = "info",
+    actions?: DialogAction[]
+  ) =>
+    showAlert(
+      title,
+      message,
+      actions?.map((action) => ({
+        text: action.label,
+        onPress: action.onPress,
+        style: action.variant === "cancel" ? "cancel" : action.variant === "destructive" ? "destructive" : "default",
+      })),
+      variant
+    );
   
   const marcarNoAsistio = (cita: Cita) => {
     const ejecutar = async () => {
@@ -118,19 +147,14 @@ export default function CitasScreen() {
         await cargarDatos();
       } catch (e: any) {
         const msg = e?.response?.data?.detail || "No se pudo actualizar la cita.";
-        if (Platform.OS === "web") window.alert(String(msg));
-        else Alert.alert("Error", String(msg));
+        showDialog("No se pudo actualizar", String(msg), "error");
       }
     };
     const texto = `¿Marcar la cita #${cita.id_PK} como «no asistió»?`;
-    if (Platform.OS === "web") {
-      if (window.confirm(texto)) ejecutar();
-    } else {
-      Alert.alert("Confirmar", texto, [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Sí, marcar", onPress: ejecutar },
-      ]);
-    }
+    showDialog("Confirmar inasistencia", texto, "warning", [
+      { label: "Cancelar", variant: "cancel" },
+      { label: "Sí, marcar", onPress: ejecutar, variant: "destructive" },
+    ]);
   };
 
   const cargarDatos = async () => {
@@ -276,14 +300,16 @@ export default function CitasScreen() {
       const res = await api.post("/api/citas/disparar-recordatorios", {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      Alert.alert(
+      showDialog(
         "Recordatorios Verificados",
-        res.data?.mensaje || "Se verificaron las citas próximas para enviar avisos."
+        res.data?.mensaje || "Se verificaron las citas próximas para enviar avisos.",
+        "success"
       );
     } catch (err: any) {
-      Alert.alert(
+      showDialog(
         "Error en Recordatorios",
-        err?.response?.data?.detail || "No se pudo disparar la verificación de recordatorios."
+        err?.response?.data?.detail || "No se pudo disparar la verificación de recordatorios.",
+        "error"
       );
     } finally {
       setDisparandoRecordatorios(false);
@@ -295,9 +321,10 @@ export default function CitasScreen() {
     const colaExistente = obtenerColaDeCita(cita.id_PK);
 
     if (colaExistente) {
-      Alert.alert(
+      showDialog(
         "Cita ya registrada",
-        `Turno: ${colaExistente.numero_cola}\nEstado: ${colaExistente.estado?.toUpperCase()}\nPrioridad: ${colaExistente.prioridad}`
+        `Turno: ${colaExistente.numero_cola}\nEstado: ${colaExistente.estado?.toUpperCase()}\nPrioridad: ${colaExistente.prioridad}`,
+        "info"
       );
       return;
     }
@@ -312,7 +339,7 @@ export default function CitasScreen() {
     if (!citaSeleccionada) return;
 
     if (!token) {
-      Alert.alert("Error", "No hay sesión activa.");
+      showDialog("Sesión no disponible", "No hay sesión activa.", "error");
       return;
     }
 
@@ -329,23 +356,26 @@ export default function CitasScreen() {
       setCitaSeleccionada(null);
       await cargarDatos();
 
-      Alert.alert(
+      showDialog(
         "Llegada registrada",
-        `Cita #${citaActual.id_PK}\nTurno asignado: ${cola.numero_cola}\nPrioridad: ${cola.prioridad}`
+        `Cita #${citaActual.id_PK}\nTurno asignado: ${cola.numero_cola}\nPrioridad: ${cola.prioridad}`,
+        "success"
       );
     } catch (err: any) {
       const detalle = err?.response?.data?.detail || "";
       const status = err?.response?.status;
 
       if (status === 400 && detalle.includes("ya tiene un turno")) {
-        Alert.alert(
+        showDialog(
           "Cita ya registrada",
-          "Esta cita ya cuenta con un turno registrado el día de hoy."
+          "Esta cita ya cuenta con un turno registrado el día de hoy.",
+          "warning"
         );
       } else {
-        Alert.alert(
+        showDialog(
           "Error al registrar llegada",
-          detalle || "No se pudo registrar la llegada del paciente."
+          detalle || "No se pudo registrar la llegada del paciente.",
+          "error"
         );
       }
     } finally {
@@ -368,41 +398,40 @@ export default function CitasScreen() {
   const confirmarReprogramacion = async () => {
     if (!token || !citaAReprogramar) return;
 
-    const hoy = new Date().toISOString().split("T")[0];
     const patronHora = /^([01]\d|2[0-3]):[0-5]\d$/;
 
     if (!nuevaFecha.trim()) {
-      Alert.alert("Falta información", "Selecciona una nueva fecha.");
+      showDialog("Falta información", "Selecciona una nueva fecha.", "warning");
       return;
     }
 
-    if (nuevaFecha.trim() < hoy) {
-      Alert.alert("Fecha inválida", "La fecha de reprogramación no puede ser anterior al día de hoy.");
+    if (nuevaFecha.trim() < fechaLocalISO(new Date())) {
+      showDialog("Fecha inválida", "La fecha de reprogramación no puede ser anterior al día de hoy.", "warning");
       return;
     }
 
     if (!nuevaHoraInicio.trim()) {
-      Alert.alert("Falta información", "Ingresa la hora de inicio.");
+      showDialog("Falta información", "Ingresa la hora de inicio.", "warning");
       return;
     }
 
     if (!patronHora.test(nuevaHoraInicio.trim())) {
-      Alert.alert("Hora inválida", "El formato de la hora de inicio debe ser HH:MM.");
+      showDialog("Hora inválida", "El formato de la hora de inicio debe ser HH:MM.", "warning");
       return;
     }
 
     if (!nuevaHoraFin.trim()) {
-      Alert.alert("Falta información", "Ingresa la hora de fin.");
+      showDialog("Falta información", "Ingresa la hora de fin.", "warning");
       return;
     }
 
     if (!patronHora.test(nuevaHoraFin.trim())) {
-      Alert.alert("Hora inválida", "El formato de la hora de fin debe ser HH:MM.");
+      showDialog("Hora inválida", "El formato de la hora de fin debe ser HH:MM.", "warning");
       return;
     }
 
     if (nuevaHoraFin.trim() <= nuevaHoraInicio.trim()) {
-      Alert.alert("Horario inválido", "La hora de finalización debe ser posterior a la hora de inicio.");
+      showDialog("Horario inválido", "La hora de finalización debe ser posterior a la hora de inicio.", "warning");
       return;
     }
 
@@ -428,14 +457,16 @@ export default function CitasScreen() {
       setCitaAReprogramar(null);
       await cargarDatos();
 
-      Alert.alert(
+      showDialog(
         "Cita reprogramada",
-        `La cita #${idReprogramada} ha sido actualizada y sincronizada en Google Calendar con éxito.`
+        `La cita #${idReprogramada} ha sido actualizada y sincronizada en Google Calendar con éxito.`,
+        "success"
       );
     } catch (err: any) {
-      Alert.alert(
+      showDialog(
         "Error al reprogramar",
-        err?.response?.data?.detail || "No fue posible reprogramar la cita médica."
+        err?.response?.data?.detail || "No fue posible reprogramar la cita médica.",
+        "error"
       );
     } finally {
       setReprogramando(false);
@@ -464,9 +495,10 @@ export default function CitasScreen() {
       setCitaAEliminar(null);
       await cargarDatos();
 
-      Alert.alert(
+      showDialog(
         "Cita eliminada",
-        `La cita #${idEliminado} fue cancelada y removida de Google Calendar.`
+        `La cita #${idEliminado} fue cancelada y removida de Google Calendar.`,
+        "success"
       );
     } catch (err: any) {
       const detalle = err?.response?.data?.detail || "";
@@ -476,19 +508,22 @@ export default function CitasScreen() {
       setCitaAEliminar(null);
 
       if (status === 400 && detalle.includes("turno")) {
-        Alert.alert(
+        showDialog(
           "Acción bloqueada",
-          "Esta cita ya cuenta con un turno registrado en la cola de atención."
+          "Esta cita ya cuenta con un turno registrado en la cola de atención.",
+          "warning"
         );
       } else if (status === 403) {
-        Alert.alert(
+        showDialog(
           "Permisos insuficientes",
-          "No dispones de los permisos necesarios para eliminar citas."
+          "No dispones de los permisos necesarios para eliminar citas.",
+          "error"
         );
       } else {
-        Alert.alert(
+        showDialog(
           "Error al eliminar",
-          detalle || "No fue posible eliminar la cita médica."
+          detalle || "No fue posible eliminar la cita médica.",
+          "error"
         );
       }
     } finally {
@@ -1150,8 +1185,18 @@ export default function CitasScreen() {
         animationType="fade"
         onRequestClose={() => setModalReprogramar(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalBox, { maxWidth: 460 }]}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.modalKeyboardArea}
+        >
+        <View style={[styles.modalOverlay, isCompact && styles.modalOverlayCompact]}>
+          <View style={[styles.modalBox, styles.rescheduleModalBox]}>
+            <ScrollView
+              style={styles.rescheduleScroll}
+              contentContainerStyle={styles.rescheduleScrollContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
             <View style={styles.modalHeaderIconContainer}>
               <FontAwesome name="calendar-plus-o" size={26} color="#247F76" />
             </View>
@@ -1165,14 +1210,14 @@ export default function CitasScreen() {
             <View style={{ marginBottom: 14 }}>
               <SelectorFecha
                 value={nuevaFecha}
-                min={new Date().toISOString().split("T")[0]}
+                min={fechaLocalISO(new Date())}
                 onChange={setNuevaFecha}
                 placeholder="Seleccionar nueva fecha"
               />
             </View>
 
-            <View style={styles.modalTimeRow}>
-              <View style={{ flex: 1 }}>
+            <View style={[styles.modalTimeRow, isCompact && styles.modalTimeColumn]}>
+              <View style={styles.modalTimeField}>
                 <Text style={styles.modalLabel}>Hora Inicio</Text>
                 <SelectorHora
                   value={nuevaHoraInicio}
@@ -1181,7 +1226,7 @@ export default function CitasScreen() {
                 />
               </View>
 
-              <View style={{ flex: 1 }}>
+              <View style={styles.modalTimeField}>
                 <Text style={styles.modalLabel}>Hora Fin</Text>
                 <SelectorHora
                   value={nuevaHoraFin}
@@ -1200,6 +1245,18 @@ export default function CitasScreen() {
               placeholder="Motivo de la consulta"
               placeholderTextColor="#8A9A98"
               maxLength={250}
+            />
+
+            <Text style={styles.modalLabel}>Notas (opcional)</Text>
+            <TextInput
+              style={[styles.modalInput, styles.modalNotesInput]}
+              value={nuevasNotas}
+              onChangeText={setNuevasNotas}
+              placeholder="Agrega información adicional"
+              placeholderTextColor="#8A9A98"
+              maxLength={1000}
+              multiline
+              textAlignVertical="top"
             />
 
             <View style={styles.syncHintBox}>
@@ -1231,8 +1288,10 @@ export default function CitasScreen() {
             >
               <Text style={styles.cancelButtonText}>Cancelar</Text>
             </Pressable>
+            </ScrollView>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       
@@ -1282,6 +1341,7 @@ export default function CitasScreen() {
           </View>
         </View>
       </Modal>
+
     </ScrollView>
   );
 }
@@ -1822,6 +1882,11 @@ const createStyles = (c: Theme) => {
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 24,
+    paddingVertical: 18,
+  },
+
+  modalOverlayCompact: {
+    paddingHorizontal: 14,
   },
 
   modalBox: {
@@ -1830,6 +1895,26 @@ const createStyles = (c: Theme) => {
     backgroundColor: c.card,
     borderRadius: 24,
     padding: 24,
+  },
+
+  modalKeyboardArea: {
+    flex: 1,
+  },
+
+  rescheduleModalBox: {
+    maxWidth: 540,
+    maxHeight: "100%",
+    padding: 0,
+    overflow: "hidden",
+  },
+
+  rescheduleScroll: {
+    flexShrink: 1,
+  },
+
+  rescheduleScrollContent: {
+    padding: 22,
+    paddingBottom: 14,
   },
 
   modalHeaderIconContainer: {
@@ -1871,6 +1956,16 @@ const createStyles = (c: Theme) => {
     marginBottom: 14,
   },
 
+  modalTimeColumn: {
+    flexDirection: "column",
+    gap: 10,
+  },
+
+  modalTimeField: {
+    flex: 1,
+    minWidth: 0,
+  },
+
   modalInput: {
     height: 46,
     backgroundColor: isDark ? "#1E2631" : "#FBFEFD",
@@ -1880,6 +1975,13 @@ const createStyles = (c: Theme) => {
     paddingHorizontal: 12,
     fontSize: 14,
     color: "#294F49",
+  },
+
+  modalNotesInput: {
+    height: 100,
+    minHeight: 84,
+    paddingTop: 12,
+    marginBottom: 14,
   },
 
   syncHintBox: {
